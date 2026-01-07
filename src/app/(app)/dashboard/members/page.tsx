@@ -173,20 +173,19 @@ function MemberFormDialog({
     const { 
         emergencyContact_fullName, 
         emergencyContact_relationship, 
-        emergencyContact_phone, 
+        emergencyContact_phone,
         ...memberData 
     } = formData;
     
     const dataToSave = {
         ...memberData,
-        groupIds: formData.groupIds,
+        groupIds: formData.groupIds, // Ensure groupIds is included
         emergencyContact: {
             fullName: emergencyContact_fullName,
             relationship: emergencyContact_relationship,
             phone: emergencyContact_phone
         }
     };
-
 
     try {
       if (member) {
@@ -195,10 +194,11 @@ function MemberFormDialog({
         toast({ title: 'Member updated successfully' });
       } else {
         const usersCol = collection(firestore, 'users');
-        const docRef = await addDocumentNonBlocking(usersCol, {
+        const docData = {
           ...dataToSave,
           dateJoined: serverTimestamp(),
-        });
+        };
+        const docRef = await addDocumentNonBlocking(usersCol, docData);
         if(docRef) {
           const memberRef = doc(firestore, 'users', docRef.id);
           // Set the ID in the document after creation
