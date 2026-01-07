@@ -46,6 +46,8 @@ import { collection, doc, serverTimestamp, arrayUnion, arrayRemove } from 'fireb
 import { useToast } from '@/hooks/use-toast';
 import { Checkbox } from '@/components/ui/checkbox';
 import { Avatar, AvatarImage, AvatarFallback } from '@/components/ui/avatar';
+import { useIsMobile } from '@/hooks/use-mobile';
+import { Drawer, DrawerContent, DrawerTrigger, DrawerHeader, DrawerTitle, DrawerDescription, DrawerFooter } from '@/components/ui/drawer';
 
 type Group = {
   id: string;
@@ -65,12 +67,13 @@ type Member = {
 }
 
 
-function NewGroupDialog({ onGroupCreated }: { onGroupCreated: () => void }) {
+function NewGroupDialog({ onGroupCreated, children }: { onGroupCreated: () => void, children: React.ReactNode }) {
   const [open, setOpen] = useState(false);
   const [name, setName] = useState('');
   const [description, setDescription] = useState('');
   const [isSubmitting, setIsSubmitting] = useState(false);
   const firestore = useFirestore();
+  const isMobile = useIsMobile();
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -91,70 +94,75 @@ function NewGroupDialog({ onGroupCreated }: { onGroupCreated: () => void }) {
     setOpen(false);
     onGroupCreated();
   };
+  
+  const DialogComponent = isMobile ? Drawer : Dialog;
+  const DialogContentComponent = isMobile ? DrawerContent : DialogContent;
+  const DialogHeaderComponent = isMobile ? DrawerHeader : DialogHeader;
+  const DialogTitleComponent = isMobile ? DrawerTitle : DialogTitle;
+  const DialogDescriptionComponent = isMobile ? DrawerDescription : DialogDescription;
+  const DialogFooterComponent = isMobile ? DrawerFooter : DialogFooter;
 
   return (
-    <Dialog open={open} onOpenChange={setOpen}>
+    <DialogComponent open={open} onOpenChange={setOpen}>
       <DialogTrigger asChild>
-        <Button>
-          <Plus className="mr-2 h-4 w-4" />
-          New Group
-        </Button>
+        {children}
       </DialogTrigger>
-      <DialogContent className="sm:max-w-[425px]">
+      <DialogContentComponent>
         <form onSubmit={handleSubmit}>
-          <DialogHeader>
-            <DialogTitle>Create New Group</DialogTitle>
-            <DialogDescription>
+          <DialogHeaderComponent>
+            <DialogTitleComponent>Create New Group</DialogTitleComponent>
+            <DialogDescriptionComponent>
               Add a new group or ministry to your church.
-            </DialogDescription>
-          </DialogHeader>
-          <div className="grid gap-4 py-4">
+            </DialogDescriptionComponent>
+          </DialogHeaderComponent>
+          <div className="grid gap-4 p-4">
             <div className="grid grid-cols-4 items-center gap-4">
-              <Label htmlFor="name" className="text-right">
+              <Label htmlFor="name" className={isMobile ? '' : 'text-right'}>
                 Name
               </Label>
               <Input
                 id="name"
                 value={name}
                 onChange={(e) => setName(e.target.value)}
-                className="col-span-3"
+                className="col-span-4 sm:col-span-3"
                 placeholder="e.g. Youth Ministry"
                 required
               />
             </div>
             <div className="grid grid-cols-4 items-center gap-4">
-              <Label htmlFor="description" className="text-right">
+              <Label htmlFor="description" className={isMobile ? '' : 'text-right'}>
                 Description
               </Label>
               <Textarea
                 id="description"
                 value={description}
                 onChange={(e) => setDescription(e.target.value)}
-                className="col-span-3"
+                className="col-span-4 sm:col-span-3"
                 placeholder="A brief description of the group."
                 required
               />
             </div>
           </div>
-          <DialogFooter>
+          <DialogFooterComponent>
             <Button type="submit" disabled={isSubmitting}>
               {isSubmitting && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
               Create Group
             </Button>
-          </DialogFooter>
+          </DialogFooterComponent>
         </form>
-      </DialogContent>
+      </DialogContentComponent>
     </Dialog>
   );
 }
 
-function ManageMembersDialog({ group, members, onMembersUpdated }: { group: Group, members: Member[], onMembersUpdated: () => void }) {
+function ManageMembersDialog({ group, members, onMembersUpdated, children }: { group: Group, members: Member[], onMembersUpdated: () => void, children: React.ReactNode }) {
     const [open, setOpen] = useState(false);
     const [isSubmitting, setIsSubmitting] = useState(false);
     const firestore = useFirestore();
     const { toast } = useToast();
     const [selectedMemberIds, setSelectedMemberIds] = useState<string[]>([]);
     const [searchTerm, setSearchTerm] = useState('');
+    const isMobile = useIsMobile();
 
     useEffect(() => {
         if (open) {
@@ -189,24 +197,28 @@ function ManageMembersDialog({ group, members, onMembersUpdated }: { group: Grou
             setIsSubmitting(false);
         }
     };
-
+    
+    const DialogComponent = isMobile ? Drawer : Dialog;
+    const DialogContentComponent = isMobile ? DrawerContent : DialogContent;
+    const DialogHeaderComponent = isMobile ? DrawerHeader : DialogHeader;
+    const DialogTitleComponent = isMobile ? DrawerTitle : DialogTitle;
+    const DialogDescriptionComponent = isMobile ? DrawerDescription : DialogDescription;
+    const DialogFooterComponent = isMobile ? DrawerFooter : DialogFooter;
 
     return (
-        <Dialog open={open} onOpenChange={setOpen}>
+        <DialogComponent open={open} onOpenChange={setOpen}>
             <DialogTrigger asChild>
-                <Button variant="outline" size="sm">
-                  <UserPlus className="mr-2 h-4 w-4" /> Members
-                </Button>
+                {children}
             </DialogTrigger>
-            <DialogContent className="sm:max-w-md">
-                <DialogHeader>
-                    <DialogTitle>Manage Members for {group.name}</DialogTitle>
-                    <DialogDescription>
+            <DialogContentComponent className="sm:max-w-md">
+                <DialogHeaderComponent>
+                    <DialogTitleComponent>Manage Members for {group.name}</DialogTitleComponent>
+                    <DialogDescriptionComponent>
                         Add or remove members from this group.
-                    </DialogDescription>
-                </DialogHeader>
-                <div className="relative my-4">
-                    <Search className="absolute left-2.5 top-2.5 h-4 w-4 text-muted-foreground" />
+                    </DialogDescriptionComponent>
+                </DialogHeaderComponent>
+                <div className="relative my-4 px-4 sm:px-0">
+                    <Search className="absolute left-6 sm:left-2.5 top-2.5 h-4 w-4 text-muted-foreground" />
                     <Input 
                         placeholder="Search members..." 
                         className="pl-8" 
@@ -214,7 +226,7 @@ function ManageMembersDialog({ group, members, onMembersUpdated }: { group: Grou
                         onChange={(e) => setSearchTerm(e.target.value)}
                     />
                 </div>
-                <div className="space-y-2 max-h-64 overflow-y-auto">
+                <div className="space-y-2 max-h-64 overflow-y-auto px-4 sm:px-0">
                     {filteredMembers.map(member => (
                         <div key={member.id} className="flex items-center justify-between p-2 rounded-lg hover:bg-accent">
                             <div className="flex items-center gap-3">
@@ -232,11 +244,11 @@ function ManageMembersDialog({ group, members, onMembersUpdated }: { group: Grou
                         </div>
                     ))}
                 </div>
-                 <DialogFooter>
-                    <Button variant="secondary" onClick={() => setOpen(false)}>Done</Button>
-                </DialogFooter>
-            </DialogContent>
-        </Dialog>
+                 <DialogFooterComponent>
+                    <Button className="w-full" variant="secondary" onClick={() => setOpen(false)}>Done</Button>
+                </DialogFooterComponent>
+            </DialogContentComponent>
+        </DialogComponent>
     );
 }
 
@@ -278,7 +290,12 @@ export default function GroupsPage() {
             Groups Management
           </h1>
         </div>
-        <NewGroupDialog onGroupCreated={handleUpdate}/>
+        <NewGroupDialog onGroupCreated={handleUpdate}>
+           <Button>
+            <Plus className="mr-2 h-4 w-4" />
+            New Group
+          </Button>
+        </NewGroupDialog>
       </div>
 
       <div className="flex items-center justify-between gap-4">
@@ -314,7 +331,7 @@ export default function GroupsPage() {
          </div>
       )}
 
-      {!isLoading && (
+      {!isLoading && view === 'grid' && (
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
           {filteredGroups.map((group) => (
             <Card key={group.id}>
@@ -339,7 +356,11 @@ export default function GroupsPage() {
                 <Button variant="outline" size="sm">
                   <Pencil className="mr-2 h-4 w-4" /> Edit
                 </Button>
-                <ManageMembersDialog group={group} members={members || []} onMembersUpdated={handleUpdate} />
+                <ManageMembersDialog group={group} members={members || []} onMembersUpdated={handleUpdate}>
+                   <Button variant="outline" size="sm">
+                      <UserPlus className="mr-2 h-4 w-4" /> Members
+                    </Button>
+                </ManageMembersDialog>
                 <Button variant="outline" size="sm">
                   <Send className="mr-2 h-4 w-4" /> SMS
                 </Button>

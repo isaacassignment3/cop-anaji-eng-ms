@@ -76,25 +76,20 @@ export default function MarkAttendancePage() {
   const handleSaveAttendance = async () => {
     if (!session) return;
     setIsSubmitting(true);
-    const batch = writeBatch(firestore);
     
     // Determine who was added and who was removed
     const originalAttendees = new Set(session.attendeeIds);
-    const newAttendees = markedAttendance;
+    const currentAttendees = markedAttendance;
 
-    const toAdd = [...newAttendees].filter(id => !originalAttendees.has(id));
-    const toRemove = [...originalAttendees].filter(id => !newAttendees.has(id));
+    const toAdd = [...currentAttendees].filter(id => !originalAttendees.has(id));
+    const toRemove = [...originalAttendees].filter(id => !currentAttendees.has(id));
     
-    const updateData: { attendeeIds?: any } = {};
-
     if (toAdd.length > 0) {
-      updateData.attendeeIds = arrayUnion(...toAdd);
-      await updateDocumentNonBlocking(sessionRef, updateData);
+      await updateDocumentNonBlocking(sessionRef, { attendeeIds: arrayUnion(...toAdd) });
     }
     
     if (toRemove.length > 0) {
-       updateData.attendeeIds = arrayRemove(...toRemove);
-       await updateDocumentNonBlocking(sessionRef, updateData);
+       await updateDocumentNonBlocking(sessionRef, { attendeeIds: arrayRemove(...toRemove) });
     }
     
     toast({ title: "Attendance Saved!", description: "The attendance record has been updated." });
@@ -153,7 +148,7 @@ export default function MarkAttendancePage() {
                     <AlertDescription>This session is closed. No further changes can be made.</AlertDescription>
                 </Alert>
             )}
-            <div className="grid grid-cols-3 gap-4 mb-6">
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 mb-6">
                 <Card className="flex items-center p-4">
                     <Users className="h-6 w-6 mr-4 text-muted-foreground" />
                     <div>

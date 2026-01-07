@@ -256,156 +256,158 @@ function MemberForm({
 
   return (
     <form onSubmit={handleSubmit}>
-      <DrawerHeader className="text-left sm:text-center">
-        <DrawerTitle>{member ? 'Edit Member' : 'Add New Member'}</DrawerTitle>
-        <DrawerDescription>
-          {member
-            ? 'Update the details for this member.'
-            : 'Enter the details for the new member.'}
-        </DrawerDescription>
-      </DrawerHeader>
-      <div className="overflow-y-auto p-4 grid gap-6">
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-           <div className="space-y-2">
-            <Label htmlFor="firstName">First Name</Label>
-            <Input id="firstName" value={formData.firstName} onChange={handleChange} required />
-          </div>
-          <div className="space-y-2">
-            <Label htmlFor="lastName">Last Name</Label>
-            <Input id="lastName" value={formData.lastName} onChange={handleChange} required />
-          </div>
-        </div>
-        
-        <div className="space-y-2">
-          <Label htmlFor="profileImageUrl">Profile Image URL</Label>
-          <Input id="profileImageUrl" value={formData.profileImageUrl} onChange={handleChange} placeholder="https://example.com/image.png"/>
-        </div>
-
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-          <div className="space-y-2">
-            <Label htmlFor="email">Email</Label>
-            <Input id="email" type="email" value={formData.email} onChange={handleChange} required />
-          </div>
-          <div className="space-y-2">
-            <Label htmlFor="phone">Phone Number</Label>
-            <Input id="phone" type="tel" value={formData.phone} onChange={handleChange} placeholder="+233..."/>
-          </div>
-        </div>
-
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+      <div className="p-4 overflow-y-auto">
+        <DrawerHeader className="text-left sm:text-center p-0 mb-4">
+          <DrawerTitle>{member ? 'Edit Member' : 'Add New Member'}</DrawerTitle>
+          <DrawerDescription>
+            {member
+              ? 'Update the details for this member.'
+              : 'Enter the details for the new member.'}
+          </DrawerDescription>
+        </DrawerHeader>
+        <div className="grid gap-6">
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
             <div className="space-y-2">
-                <Label htmlFor="gender">Gender</Label>
-                <Select value={formData.gender} onValueChange={(value: 'male' | 'female' | 'other') => setFormData((p) => ({ ...p, gender: value }))}>
-                    <SelectTrigger id="gender"><SelectValue placeholder="Select gender" /></SelectTrigger>
-                    <SelectContent>
-                        <SelectItem value="male">Male</SelectItem>
-                        <SelectItem value="female">Female</SelectItem>
-                        <SelectItem value="other">Other</SelectItem>
-                    </SelectContent>
-                </Select>
+              <Label htmlFor="firstName">First Name</Label>
+              <Input id="firstName" value={formData.firstName} onChange={handleChange} required />
             </div>
-             <div className="space-y-2">
-                <Label>Date of Birth</Label>
-                <div className="flex gap-2">
-                    <Select value={String(dob.day)} onValueChange={(v) => handleDobChange('day', v)}>
-                        <SelectTrigger><SelectValue placeholder="Day" /></SelectTrigger>
-                        <SelectContent>{days.map(d => <SelectItem key={d} value={String(d)}>{d}</SelectItem>)}</SelectContent>
-                    </Select>
-                    <Select value={String(dob.month)} onValueChange={(v) => handleDobChange('month', v)}>
-                        <SelectTrigger><SelectValue placeholder="Month" /></SelectTrigger>
-                        <SelectContent>{months.map(m => <SelectItem key={m} value={String(m)}>{m}</SelectItem>)}</SelectContent>
-                    </Select>
-                    <Select value={String(dob.year)} onValueChange={(v) => handleDobChange('year', v)}>
-                        <SelectTrigger><SelectValue placeholder="Year" /></SelectTrigger>
-                        <SelectContent>{years.map(y => <SelectItem key={y} value={String(y)}>{y}</SelectItem>)}</SelectContent>
-                    </Select>
-                </div>
-            </div>
-        </div>
-        
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
             <div className="space-y-2">
-                <Label htmlFor="occupation">Occupation</Label>
-                <Input id="occupation" value={formData.occupation} onChange={handleChange} />
+              <Label htmlFor="lastName">Last Name</Label>
+              <Input id="lastName" value={formData.lastName} onChange={handleChange} required />
             </div>
-             <div className="space-y-2">
-                <Label htmlFor="location">Location / GPS Address</Label>
-                <Input id="location" value={formData.location} onChange={handleChange} />
-            </div>
-        </div>
+          </div>
+          
+          <div className="space-y-2">
+            <Label htmlFor="profileImageUrl">Profile Image URL</Label>
+            <Input id="profileImageUrl" value={formData.profileImageUrl} onChange={handleChange} placeholder="https://example.com/image.png"/>
+          </div>
 
-        <div className="space-y-2">
-          <Label>Groups</Label>
-          <Popover>
-            <PopoverTrigger asChild>
-              <Button variant="outline" className="w-full justify-start font-normal">
-                <span className="truncate">
-                  {formData.groupIds.length > 0 
-                   ? groups.filter(g => formData.groupIds.includes(g.id)).map(g => g.name).join(', ')
-                   : "Select groups"}
-                </span>
-                <ChevronDown className="ml-auto h-4 w-4 shrink-0 opacity-50" />
-              </Button>
-            </PopoverTrigger>
-            <PopoverContent className="w-[--radix-popover-trigger-width] p-0">
-               <div className="p-2 space-y-1">
-                {groups.map(group => (
-                    <Label key={group.id} className="flex items-center gap-2 font-normal p-2 rounded-md hover:bg-accent">
-                         <Checkbox 
-                            checked={formData.groupIds.includes(group.id)}
-                            onCheckedChange={(checked) => {
-                                setFormData(prev => ({
-                                    ...prev,
-                                    groupIds: checked ? [...prev.groupIds, group.id] : prev.groupIds.filter(id => id !== group.id)
-                                }))
-                            }}
-                         />
-                        {group.name}
-                    </Label>
-                ))}
-               </div>
-            </PopoverContent>
-          </Popover>
-        </div>
-        
-        <div>
-            <Label>Emergency Contact</Label>
-            <div className="grid grid-cols-1 md:grid-cols-3 gap-4 mt-2 border p-4 rounded-lg">
-                <div className="space-y-2">
-                    <Label htmlFor="emergencyContact_fullName" className="text-xs">Full Name</Label>
-                    <Input id="emergencyContact_fullName" value={formData.emergencyContact_fullName} onChange={handleChange}/>
-                </div>
-                <div className="space-y-2">
-                    <Label htmlFor="emergencyContact_relationship" className="text-xs">Relationship</Label>
-                    <Input id="emergencyContact_relationship" value={formData.emergencyContact_relationship} onChange={handleChange}/>
-                </div>
-                <div className="space-y-2">
-                    <Label htmlFor="emergencyContact_phone" className="text-xs">Phone Number</Label>
-                    <Input id="emergencyContact_phone" type="tel" value={formData.emergencyContact_phone} onChange={handleChange}/>
-                </div>
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+            <div className="space-y-2">
+              <Label htmlFor="email">Email</Label>
+              <Input id="email" type="email" value={formData.email} onChange={handleChange} required />
             </div>
-        </div>
+            <div className="space-y-2">
+              <Label htmlFor="phone">Phone Number</Label>
+              <Input id="phone" type="tel" value={formData.phone} onChange={handleChange} placeholder="+233..."/>
+            </div>
+          </div>
 
-        <div className="space-y-2">
-          <Label htmlFor="status">Status</Label>
-          <Select
-            value={formData.status}
-            onValueChange={(value : 'active' | 'inactive') =>
-              setFormData((p) => ({ ...p, status: value }))
-            }
-          >
-            <SelectTrigger id="status">
-              <SelectValue placeholder="Select status" />
-            </SelectTrigger>
-            <SelectContent>
-              <SelectItem value="active">Active</SelectItem>
-              <SelectItem value="inactive">Inactive</SelectItem>
-            </SelectContent>
-          </Select>
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+              <div className="space-y-2">
+                  <Label htmlFor="gender">Gender</Label>
+                  <Select value={formData.gender} onValueChange={(value: 'male' | 'female' | 'other') => setFormData((p) => ({ ...p, gender: value }))}>
+                      <SelectTrigger id="gender"><SelectValue placeholder="Select gender" /></SelectTrigger>
+                      <SelectContent>
+                          <SelectItem value="male">Male</SelectItem>
+                          <SelectItem value="female">Female</SelectItem>
+                          <SelectItem value="other">Other</SelectItem>
+                      </SelectContent>
+                  </Select>
+              </div>
+              <div className="space-y-2">
+                  <Label>Date of Birth</Label>
+                  <div className="flex gap-2">
+                      <Select value={String(dob.day)} onValueChange={(v) => handleDobChange('day', v)}>
+                          <SelectTrigger><SelectValue placeholder="Day" /></SelectTrigger>
+                          <SelectContent>{days.map(d => <SelectItem key={d} value={String(d)}>{d}</SelectItem>)}</SelectContent>
+                      </Select>
+                      <Select value={String(dob.month)} onValueChange={(v) => handleDobChange('month', v)}>
+                          <SelectTrigger><SelectValue placeholder="Month" /></SelectTrigger>
+                          <SelectContent>{months.map(m => <SelectItem key={m} value={String(m)}>{m}</SelectItem>)}</SelectContent>
+                      </Select>
+                      <Select value={String(dob.year)} onValueChange={(v) => handleDobChange('year', v)}>
+                          <SelectTrigger><SelectValue placeholder="Year" /></SelectTrigger>
+                          <SelectContent>{years.map(y => <SelectItem key={y} value={String(y)}>{y}</SelectItem>)}</SelectContent>
+                      </Select>
+                  </div>
+              </div>
+          </div>
+          
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+              <div className="space-y-2">
+                  <Label htmlFor="occupation">Occupation</Label>
+                  <Input id="occupation" value={formData.occupation} onChange={handleChange} />
+              </div>
+              <div className="space-y-2">
+                  <Label htmlFor="location">Location / GPS Address</Label>
+                  <Input id="location" value={formData.location} onChange={handleChange} />
+              </div>
+          </div>
+
+          <div className="space-y-2">
+            <Label>Groups</Label>
+            <Popover>
+              <PopoverTrigger asChild>
+                <Button variant="outline" className="w-full justify-start font-normal">
+                  <span className="truncate">
+                    {formData.groupIds.length > 0 
+                    ? groups.filter(g => formData.groupIds.includes(g.id)).map(g => g.name).join(', ')
+                    : "Select groups"}
+                  </span>
+                  <ChevronDown className="ml-auto h-4 w-4 shrink-0 opacity-50" />
+                </Button>
+              </PopoverTrigger>
+              <PopoverContent className="w-[--radix-popover-trigger-width] p-0">
+                <div className="p-2 space-y-1">
+                  {groups.map(group => (
+                      <Label key={group.id} className="flex items-center gap-2 font-normal p-2 rounded-md hover:bg-accent">
+                          <Checkbox 
+                              checked={formData.groupIds.includes(group.id)}
+                              onCheckedChange={(checked) => {
+                                  setFormData(prev => ({
+                                      ...prev,
+                                      groupIds: checked ? [...prev.groupIds, group.id] : prev.groupIds.filter(id => id !== group.id)
+                                  }))
+                              }}
+                          />
+                          {group.name}
+                      </Label>
+                  ))}
+                </div>
+              </PopoverContent>
+            </Popover>
+          </div>
+          
+          <div>
+              <Label>Emergency Contact</Label>
+              <div className="grid grid-cols-1 md:grid-cols-3 gap-4 mt-2 border p-4 rounded-lg">
+                  <div className="space-y-2">
+                      <Label htmlFor="emergencyContact_fullName" className="text-xs">Full Name</Label>
+                      <Input id="emergencyContact_fullName" value={formData.emergencyContact_fullName} onChange={handleChange}/>
+                  </div>
+                  <div className="space-y-2">
+                      <Label htmlFor="emergencyContact_relationship" className="text-xs">Relationship</Label>
+                      <Input id="emergencyContact_relationship" value={formData.emergencyContact_relationship} onChange={handleChange}/>
+                  </div>
+                  <div className="space-y-2">
+                      <Label htmlFor="emergencyContact_phone" className="text-xs">Phone Number</Label>
+                      <Input id="emergencyContact_phone" type="tel" value={formData.emergencyContact_phone} onChange={handleChange}/>
+                  </div>
+              </div>
+          </div>
+
+          <div className="space-y-2">
+            <Label htmlFor="status">Status</Label>
+            <Select
+              value={formData.status}
+              onValueChange={(value : 'active' | 'inactive') =>
+                setFormData((p) => ({ ...p, status: value }))
+              }
+            >
+              <SelectTrigger id="status">
+                <SelectValue placeholder="Select status" />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="active">Active</SelectItem>
+                <SelectItem value="inactive">Inactive</SelectItem>
+              </SelectContent>
+            </Select>
+          </div>
         </div>
       </div>
-      <DrawerFooter>
-         <Button variant="outline" onClick={onClose}>Cancel</Button>
+      <DrawerFooter className="p-4 border-t">
+        <Button variant="outline" onClick={onClose}>Cancel</Button>
         <Button type="submit" disabled={isSubmitting}>
           {isSubmitting ? <Loader2 className="animate-spin" /> : 'Save Member'}
         </Button>
@@ -437,7 +439,7 @@ function MemberFormDialog({
     return (
       <Drawer open={open} onOpenChange={setOpen}>
         <DrawerTrigger asChild>{trigger}</DrawerTrigger>
-        <DrawerContent>
+        <DrawerContent className="max-h-[90vh]">
           <MemberForm member={member} groups={groups} onSave={handleSave} onClose={() => setOpen(false)} />
         </DrawerContent>
       </Drawer>
@@ -482,10 +484,10 @@ function DeleteMemberDialog({ memberId, onDeleted }: { memberId: string, onDelet
   return (
     <Dialog open={open} onOpenChange={setOpen}>
       <DialogTrigger asChild>
-         <DropdownMenuItem onSelect={(e) => e.preventDefault()} className="text-destructive">
+         <div className="text-destructive w-full text-left p-2 rounded-sm text-sm hover:bg-accent flex items-center">
             <Trash2 className="mr-2 h-4 w-4" />
             Delete
-        </DropdownMenuItem>
+        </div>
       </DialogTrigger>
       <DialogContent>
         <DialogHeader>
@@ -508,73 +510,102 @@ function DeleteMemberDialog({ memberId, onDeleted }: { memberId: string, onDelet
   );
 }
 
-function ViewMemberDialog({ member, groups }: { member: Member; groups: Group[] }) {
+function ViewMemberDialog({ open, onOpenChange, member, groups }: { open: boolean, onOpenChange: (open: boolean) => void, member: Member; groups: Group[] }) {
     const getGroupNames = (groupIds?: string[]) => {
       if (!groupIds || !groups) return 'N/A';
       return groupIds.map(id => groups.find(g => g.id === id)?.name).filter(Boolean).join(', ') || 'No groups';
     };
+    
+    const isMobile = useIsMobile();
+
+    const content = (
+        <>
+            {isMobile && (
+                 <DrawerHeader>
+                    <DrawerTitle>Member Details</DrawerTitle>
+                </DrawerHeader>
+            )}
+            {!isMobile && (
+                <DialogHeader>
+                    <DialogTitle>Member Details</DialogTitle>
+                </DialogHeader>
+            )}
+            <div className="max-h-[70vh] overflow-y-auto p-4">
+                <div className="flex flex-col items-center gap-4 py-4">
+                    <Avatar className="h-24 w-24">
+                    <AvatarImage src={member.profileImageUrl || `https://picsum.photos/seed/${member.id}/100/100`} />
+                    <AvatarFallback>{member.firstName?.charAt(0)}{member.lastName?.charAt(0)}</AvatarFallback>
+                    </Avatar>
+                    <div className="text-center">
+                    <h2 className="text-2xl font-bold">{member.firstName} {member.lastName}</h2>
+                    <p className="text-muted-foreground">{member.email}</p>
+                    </div>
+                </div>
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 text-sm">
+                    <div className="flex items-center gap-2 p-2 bg-muted rounded-md">
+                        <Phone className="h-4 w-4 text-muted-foreground" />
+                        <span>{member.phone || 'N/A'}</span>
+                    </div>
+                    <div className="flex items-center gap-2 p-2 bg-muted rounded-md col-span-1 sm:col-span-2">
+                        <Users className="h-4 w-4 text-muted-foreground" />
+                        <span className="truncate">{getGroupNames(member.groupIds)}</span>
+                    </div>
+                    <div className="flex items-center gap-2 p-2 bg-muted rounded-md">
+                        <Info className="h-4 w-4 text-muted-foreground" />
+                        <span className="capitalize">{member.gender || 'N/A'}</span>
+                    </div>
+                    <div className="flex items-center gap-2 p-2 bg-muted rounded-md">
+                        <Calendar className="h-4 w-4 text-muted-foreground" />
+                        <span>{member.dateOfBirth ? format(parseISO(member.dateOfBirth), 'do MMMM, yyyy') : 'N/A'}</span>
+                    </div>
+                    <div className="flex items-center gap-2 p-2 bg-muted rounded-md">
+                        <Briefcase className="h-4 w-4 text-muted-foreground" />
+                        <span>{member.occupation || 'N/A'}</span>
+                    </div>
+                    <div className="flex items-center gap-2 p-2 bg-muted rounded-md">
+                        <MapPin className="h-4 w-4 text-muted-foreground" />
+                        <span className="truncate">{member.location || 'N/A'}</span>
+                    </div>
+                </div>
+                <div className="mt-4">
+                    <h3 className="font-semibold mb-2 flex items-center gap-2"><HeartHandshake className="h-4 w-4"/>Emergency Contact</h3>
+                    <div className="p-4 border rounded-lg space-y-2 text-sm">
+                        <p><strong>Name:</strong> {member.emergencyContact?.fullName || 'N/A'}</p>
+                        <p><strong>Relationship:</strong> {member.emergencyContact?.relationship || 'N/A'}</p>
+                        <p><strong>Phone:</strong> {member.emergencyContact?.phone || 'N/A'}</p>
+                    </div>
+                </div>
+            </div>
+             {isMobile ? (
+                <DrawerFooter>
+                    <Button variant="outline" onClick={() => onOpenChange(false)}>Close</Button>
+                </DrawerFooter>
+            ) : (
+                 <DialogFooter>
+                    <Button variant="outline" onClick={() => onOpenChange(false)}>Close</Button>
+                </DialogFooter>
+            )}
+        </>
+    );
+
+    if (isMobile) {
+        return (
+            <Drawer open={open} onOpenChange={onOpenChange}>
+                <DrawerContent>{content}</DrawerContent>
+            </Drawer>
+        )
+    }
   
     return (
-      <DialogContent className="max-w-2xl">
-        <DialogHeader>
-          <DialogTitle>Member Details</DialogTitle>
-        </DialogHeader>
-        <div className="max-h-[70vh] overflow-y-auto p-1 pr-4">
-          <div className="flex flex-col items-center gap-4 py-4">
-            <Avatar className="h-24 w-24">
-              <AvatarImage src={member.profileImageUrl || `https://picsum.photos/seed/${member.id}/100/100`} />
-              <AvatarFallback>{member.firstName?.charAt(0)}{member.lastName?.charAt(0)}</AvatarFallback>
-            </Avatar>
-            <div className="text-center">
-              <h2 className="text-2xl font-bold">{member.firstName} {member.lastName}</h2>
-              <p className="text-muted-foreground">{member.email}</p>
-            </div>
-          </div>
-          <div className="grid grid-cols-2 gap-4 text-sm">
-            <div className="flex items-center gap-2 p-2 bg-muted rounded-md">
-                <Phone className="h-4 w-4 text-muted-foreground" />
-                <span>{member.phone || 'N/A'}</span>
-            </div>
-            <div className="flex items-center gap-2 p-2 bg-muted rounded-md">
-                <Users className="h-4 w-4 text-muted-foreground" />
-                <span className="truncate">{getGroupNames(member.groupIds)}</span>
-            </div>
-             <div className="flex items-center gap-2 p-2 bg-muted rounded-md">
-                <Info className="h-4 w-4 text-muted-foreground" />
-                <span className="capitalize">{member.gender || 'N/A'}</span>
-            </div>
-            <div className="flex items-center gap-2 p-2 bg-muted rounded-md">
-                <Calendar className="h-4 w-4 text-muted-foreground" />
-                <span>{member.dateOfBirth ? format(parseISO(member.dateOfBirth), 'do MMMM, yyyy') : 'N/A'}</span>
-            </div>
-             <div className="flex items-center gap-2 p-2 bg-muted rounded-md">
-                <Briefcase className="h-4 w-4 text-muted-foreground" />
-                <span>{member.occupation || 'N/A'}</span>
-            </div>
-            <div className="flex items-center gap-2 p-2 bg-muted rounded-md">
-                <MapPin className="h-4 w-4 text-muted-foreground" />
-                <span className="truncate">{member.location || 'N/A'}</span>
-            </div>
-          </div>
-          <div className="mt-4">
-            <h3 className="font-semibold mb-2 flex items-center gap-2"><HeartHandshake className="h-4 w-4"/>Emergency Contact</h3>
-            <div className="p-4 border rounded-lg space-y-2 text-sm">
-                <p><strong>Name:</strong> {member.emergencyContact?.fullName || 'N/A'}</p>
-                <p><strong>Relationship:</strong> {member.emergencyContact?.relationship || 'N/A'}</p>
-                <p><strong>Phone:</strong> {member.emergencyContact?.phone || 'N/A'}</p>
-            </div>
-          </div>
-        </div>
-        <DialogFooter>
-          <DialogTrigger asChild>
-            <Button variant="outline">Close</Button>
-          </DialogTrigger>
-        </DialogFooter>
-      </DialogContent>
+      <Dialog open={open} onOpenChange={onOpenChange}>
+        <DialogContent className="max-w-2xl">
+          {content}
+        </DialogContent>
+      </Dialog>
     );
   }
 
-  function SendSmsDialog({ member }: { member: Member }) {
+  function SendSmsDialog({ member, children }: { member: Member, children: React.ReactNode }) {
     const [message, setMessage] = useState(`Hi ${member.firstName}, `);
     const [isSubmitting, setIsSubmitting] = useState(false);
     const firestore = useFirestore();
@@ -613,9 +644,7 @@ function ViewMemberDialog({ member, groups }: { member: Member; groups: Group[] 
     return (
       <Dialog open={open} onOpenChange={setOpen}>
         <DialogTrigger asChild>
-          <DropdownMenuItem onSelect={(e) => e.preventDefault()}>
-            <Send className="mr-2 h-4 w-4" /> Send SMS
-          </DropdownMenuItem>
+          {children}
         </DialogTrigger>
         <DialogContent>
           <DialogHeader>
@@ -646,7 +675,7 @@ function ViewMemberDialog({ member, groups }: { member: Member; groups: Group[] 
     );
   }
 
-function MemberCard({ member, getGroupNames, onEdit, onView, onDelete }: { member: Member, getGroupNames: (ids?: string[]) => string[], onEdit: () => void, onView: () => void, onDelete: () => void }) {
+function MemberCard({ member, getGroupNames, onEdit, onView, onDelete, onSendSms }: { member: Member, getGroupNames: (ids?: string[]) => string[], onEdit: () => void, onView: () => void, onDelete: () => void, onSendSms: () => void }) {
     return (
         <Card>
             <CardContent className="p-4 flex gap-4">
@@ -676,8 +705,9 @@ function MemberCard({ member, getGroupNames, onEdit, onView, onDelete }: { membe
                     <DropdownMenuContent align="end">
                         <DropdownMenuItem onSelect={onView}><User className="mr-2 h-4 w-4" /> View</DropdownMenuItem>
                         <DropdownMenuItem onSelect={onEdit}><Pencil className="mr-2 h-4 w-4" /> Edit</DropdownMenuItem>
+                        <DropdownMenuItem onSelect={onSendSms}><Send className="mr-2 h-4 w-4" /> Send SMS</DropdownMenuItem>
                         <DropdownMenuSeparator />
-                         <DropdownMenuItem onSelect={onDelete} className="text-destructive"><Trash2 className="mr-2 h-4 w-4" /> Delete</DropdownMenuItem>
+                        <DropdownMenuItem onSelect={onDelete} className="text-destructive"><Trash2 className="mr-2 h-4 w-4" /> Delete</DropdownMenuItem>
                     </DropdownMenuContent>
                 </DropdownMenu>
             </CardContent>
@@ -703,8 +733,8 @@ export default function MembersPage() {
 
   const [viewingMember, setViewingMember] = useState<Member | null>(null);
   const [editingMember, setEditingMember] = useState<Member | null>(null);
-  const [deletingMemberId, setDeletingMemberId] = useState<string | null>(null);
-
+  const [deletingMember, setDeletingMember] = useState<Member | null>(null);
+  const [smsMember, setSmsMember] = useState<Member | null>(null);
 
   const filteredMembers = useMemo(() => {
     return (
@@ -727,6 +757,10 @@ export default function MembersPage() {
     () => members?.filter((m) => m.status === 'active').length || 0,
     [members]
   );
+  
+  const handleEdit = (member: Member) => {
+    setEditingMember(member);
+  }
 
   return (
     <div className="flex flex-col gap-6">
@@ -809,7 +843,6 @@ export default function MembersPage() {
           </div>
         </CardHeader>
         <CardContent>
-             <Dialog>
                 {isLoading ? (
                      <div className="text-center h-24 flex items-center justify-center">
                         <Loader2 className="h-8 w-8 animate-spin" />
@@ -894,17 +927,19 @@ export default function MembersPage() {
                                             </Button>
                                         </DropdownMenuTrigger>
                                         <DropdownMenuContent align="end">
-                                            <DialogTrigger asChild>
-                                                <DropdownMenuItem onSelect={() => setViewingMember(member)}>
-                                                    <User className="mr-2 h-4 w-4" /> View Details
-                                                </DropdownMenuItem>
-                                            </DialogTrigger>
-                                            <MemberFormDialog member={member} groups={groups || []} onSave={refetchMembers} trigger={
-                                                <DropdownMenuItem onSelect={(e) => e.preventDefault()}>
+                                            <DropdownMenuItem onSelect={() => setViewingMember(member)}>
+                                                <User className="mr-2 h-4 w-4" /> View Details
+                                            </DropdownMenuItem>
+                                             <MemberFormDialog member={member} groups={groups || []} onSave={refetchMembers} trigger={
+                                                <div className="relative flex cursor-default select-none items-center gap-2 rounded-sm px-2 py-1.5 text-sm outline-none transition-colors focus:bg-accent focus:text-accent-foreground data-[disabled]:pointer-events-none data-[disabled]:opacity-50">
                                                     <Pencil className="mr-2 h-4 w-4" /> Edit
-                                                </DropdownMenuItem>}
+                                                </div>}
                                             />
-                                            <SendSmsDialog member={member} />
+                                            <SendSmsDialog member={member}>
+                                                <div className="relative flex cursor-default select-none items-center gap-2 rounded-sm px-2 py-1.5 text-sm outline-none transition-colors focus:bg-accent focus:text-accent-foreground data-[disabled]:pointer-events-none data-[disabled]:opacity-50">
+                                                    <Send className="mr-2 h-4 w-4" /> Send SMS
+                                                </div>
+                                            </SendSmsDialog>
                                             <DropdownMenuSeparator />
                                             <DeleteMemberDialog memberId={member.id} onDeleted={refetchMembers} />
                                         </DropdownMenuContent>
@@ -922,27 +957,23 @@ export default function MembersPage() {
                                 member={member} 
                                 getGroupNames={getGroupNames}
                                 onView={() => setViewingMember(member)}
-                                onEdit={() => setEditingMember(member)}
-                                onDelete={() => setDeletingMemberId(member.id)}
+                                onEdit={() => handleEdit(member)}
+                                onDelete={() => setDeletingMember(member)}
+                                onSendSms={() => setSmsMember(member)}
                             />
                         ))}
                     </div>
-                    {editingMember && 
-                        <MemberFormDialog 
-                            member={editingMember} 
-                            groups={groups || []} 
-                            onSave={() => { refetchMembers(); setEditingMember(null); }} 
-                            trigger={<div/>}
-                        />
-                    }
+
+                    {editingMember && <MemberFormDialog member={editingMember} groups={groups || []} onSave={() => { refetchMembers(); setEditingMember(null)}} trigger={<></>} />}
+                    {deletingMember && <DeleteMemberDialog memberId={deletingMember.id} onDeleted={() => { refetchMembers(); setDeletingMember(null)}} />}
+                    {smsMember && <SendSmsDialog member={smsMember}><></></SendSmsDialog>}
                 </>
                 ) : (
                     <div className="text-center h-24 flex items-center justify-center">
                         <p>No members found.</p>
                     </div>
                 )}
-                {viewingMember && <ViewMemberDialog member={viewingMember} groups={groups || []} />}
-            </Dialog>
+                {viewingMember && <ViewMemberDialog open={!!viewingMember} onOpenChange={() => setViewingMember(null)} member={viewingMember} groups={groups || []} />}
         </CardContent>
       </Card>
     </div>

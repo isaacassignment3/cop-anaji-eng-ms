@@ -30,13 +30,13 @@ type Member = {
 };
 
 const getNextBirthdayInfo = (dateOfBirth: string) => {
-  if (!dateOfBirth) return { daysUntil: Infinity, age: null, date: null };
+  if (!dateOfBirth) return { daysUntil: Infinity, age: null, date: null, daysSince: Infinity };
 
   const today = new Date();
   today.setHours(0, 0, 0, 0);
 
   const birthDate = new Date(dateOfBirth);
-  if (isNaN(birthDate.getTime())) return { daysUntil: Infinity, age: null, date: null };
+  if (isNaN(birthDate.getTime())) return { daysUntil: Infinity, age: null, date: null, daysSince: Infinity };
   
   const birthMonth = birthDate.getMonth();
   const birthDay = birthDate.getDate();
@@ -52,7 +52,13 @@ const getNextBirthdayInfo = (dateOfBirth: string) => {
   const daysUntil = Math.ceil(diffTime / (1000 * 60 * 60 * 24));
   
   const birthDateThisYear = new Date(today.getFullYear(), birthMonth, birthDay);
-  const daysSince = Math.ceil((today.getTime() - birthDateThisYear.getTime()) / (1000 * 60 * 60 * 24));
+  let daysSince;
+  if(today >= birthDateThisYear) {
+    daysSince = Math.floor((today.getTime() - birthDateThisYear.getTime()) / (1000 * 60 * 60 * 24));
+  } else {
+    const pastBirthday = new Date(today.getFullYear() - 1, birthMonth, birthDay);
+    daysSince = Math.floor((today.getTime() - pastBirthday.getTime()) / (1000 * 60 * 60 * 24));
+  }
 
 
   return { daysUntil, age, date: birthDateThisYear, daysSince };
@@ -142,9 +148,9 @@ export default function BirthdayPage() {
         if (daysUntil === 0) {
           today.push(member);
         } else if (daysUntil > 0 && daysUntil <= 7) {
-          upcoming.push({ ...member, daysUntil });
-        } else if (daysSince > 0 && daysSince <= 7) {
-            past.push({ ...member, daysSince });
+          upcoming.push({ ...member, daysUntil } as Member & { daysUntil: number });
+        } else if (daysSince >= 0 && daysSince <= 7) {
+            past.push({ ...member, daysSince } as Member & { daysSince: number });
         }
       }
     });
