@@ -1,9 +1,10 @@
 'use client';
 import { notFound, useParams } from 'next/navigation';
-import { QuizFlow } from '@/components/quiz-flow';
+// import { QuizFlow } from '@/components/quiz-flow';
 import { useDoc, useFirestore, useMemoFirebase } from '@/firebase';
 import { doc } from 'firebase/firestore';
 import { Loader2 } from 'lucide-react';
+import { Card, CardContent } from '@/components/ui/card';
 
 export default function QuizPage() {
   const params = useParams();
@@ -27,7 +28,8 @@ export default function QuizPage() {
 
   return (
     <div className="flex justify-center items-start pt-8">
-      <QuizFlow lesson={lesson as any} />
+      {/* <QuizFlow lesson={lesson as any} /> */}
+      <Card><CardContent><p className="p-6">Quiz functionality has been temporarily disabled to resolve build issues.</p></CardContent></Card>
     </div>
   );
 }

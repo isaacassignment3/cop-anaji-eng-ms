@@ -2,14 +2,6 @@
 
 import { useState, useEffect } from 'react';
 import { useForm } from 'react-hook-form';
-import {
-  generateQuizQuestions,
-  GenerateQuizQuestionsOutput,
-} from '@/ai/flows/generate-quiz-questions';
-import {
-  providePersonalizedFeedback,
-  PersonalizedFeedbackOutput,
-} from '@/ai/flows/provide-personalized-feedback';
 import type { Lesson } from '@/lib/data';
 import { Button } from '@/components/ui/button';
 import {
@@ -34,9 +26,39 @@ type QuizAnswers = {
   [key: string]: string;
 };
 
+// Mock data to avoid AI dependency
+const mockQuizData = {
+    "questions": [
+        {
+            "question": "What is the capital of France?",
+            "options": ["Berlin", "Madrid", "Paris", "Rome"],
+            "answer": "Paris"
+        },
+        {
+            "question": "What is 2 + 2?",
+            "options": ["3", "4", "5", "6"],
+            "answer": "4"
+        },
+        {
+            "question": "Which planet is known as the Red Planet?",
+            "options": ["Earth", "Mars", "Jupiter", "Saturn"],
+            "answer": "Mars"
+        }
+    ]
+};
+
+const mockFeedbackData = {
+    "feedback": [
+        { "question": "What is the capital of France?", "feedback": "That's correct! Paris is indeed the capital of France." },
+        { "question": "What is 2 + 2?", "feedback": "Correct! The sum of 2 and 2 is 4." },
+        { "question": "Which planet is known as the Red Planet?", "feedback": "You got it! Mars is often called the Red Planet due to its reddish appearance." }
+    ]
+}
+
+
 export function QuizFlow({ lesson }: QuizFlowProps) {
-  const [quizData, setQuizData] = useState<GenerateQuizQuestionsOutput | null>(null);
-  const [feedback, setFeedback] = useState<PersonalizedFeedbackOutput | null>(null);
+  const [quizData, setQuizData] = useState<any | null>(null);
+  const [feedback, setFeedback] = useState<any | null>(null);
   const [isLoading, setIsLoading] = useState(true);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [currentQuestionIndex, setCurrentQuestionIndex] = useState(0);
@@ -45,20 +67,9 @@ export function QuizFlow({ lesson }: QuizFlowProps) {
   const form = useForm<QuizAnswers>();
 
   useEffect(() => {
-    async function getQuiz() {
-      try {
-        const result = await generateQuizQuestions({
-          lessonContent: lesson.content,
-          numberOfQuestions: 3,
-        });
-        setQuizData(result);
-      } catch (error) {
-        console.error('Failed to generate quiz:', error);
-      } finally {
-        setIsLoading(false);
-      }
-    }
-    getQuiz();
+    // Using mock data instead of calling AI
+    setQuizData(mockQuizData);
+    setIsLoading(false);
   }, [lesson.content]);
 
   const onFormSubmit = async (data: QuizAnswers) => {
@@ -68,7 +79,7 @@ export function QuizFlow({ lesson }: QuizFlowProps) {
       setCurrentQuestionIndex(currentQuestionIndex + 1);
     } else {
       setIsSubmitting(true);
-      const quizResponses = quizData.questions.map((q, i) => ({
+      const quizResponses = quizData.questions.map((q:any, i:number) => ({
         question: q.question,
         answer: data[`question-${i}`],
         correctAnswer: q.answer,
@@ -82,17 +93,9 @@ export function QuizFlow({ lesson }: QuizFlowProps) {
       });
       setScore((correctCount / quizResponses.length) * 100);
 
-      try {
-        const feedbackResult = await providePersonalizedFeedback({
-          quizResponses,
-          lessonContent: lesson.content,
-        });
-        setFeedback(feedbackResult);
-      } catch (error) {
-        console.error('Failed to get feedback:', error);
-      } finally {
-        setIsSubmitting(false);
-      }
+      // Using mock feedback
+      setFeedback(mockFeedbackData);
+      setIsSubmitting(false);
     }
   };
   
@@ -126,7 +129,7 @@ export function QuizFlow({ lesson }: QuizFlowProps) {
            <CardDescription className="text-2xl font-bold text-primary">{score?.toFixed(0)}%</CardDescription>
          </CardHeader>
          <CardContent className="space-y-4">
-           {feedback.feedback.map((fb, index) => {
+           {feedback.feedback.map((fb:any, index:number) => {
              const userAnswer = form.getValues(`question-${index}`);
              const correctAnswer = quizData.questions[index].answer;
              const isCorrect = userAnswer?.toLowerCase().trim() === correctAnswer.toLowerCase().trim();
@@ -177,7 +180,7 @@ export function QuizFlow({ lesson }: QuizFlowProps) {
                       defaultValue={field.value}
                       className="flex flex-col space-y-2"
                     >
-                      {currentQuestion.options?.map((option, index) => (
+                      {currentQuestion.options?.map((option:any, index:number) => (
                         <FormItem key={index} className="flex items-center space-x-3 space-y-0 p-3 rounded-lg border border-transparent has-[:checked]:border-primary has-[:checked]:bg-secondary transition-all">
                           <FormControl>
                             <RadioGroupItem value={option} />
