@@ -190,7 +190,7 @@ function MemberFormDialog({
     try {
       if (member) {
         const memberRef = doc(firestore, 'users', member.id);
-        updateDocumentNonBlocking(memberRef, dataToSave);
+        await updateDocumentNonBlocking(memberRef, dataToSave);
         toast({ title: 'Member updated successfully' });
       } else {
         const usersCol = collection(firestore, 'users');
