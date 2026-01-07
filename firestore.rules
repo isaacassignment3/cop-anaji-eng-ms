@@ -134,13 +134,11 @@ service cloud.firestore {
     /**
      * @description Manages groups within the church.
      * @path /groups/{groupId}
-     * @allow (get) Any authenticated user can read a group.
-     * @allow (list) Any authenticated user can list groups.
-     * @allow (create, update, delete) Any authenticated user can manage groups for now.
+     * @allow (read, write) Any authenticated user can manage groups for now.
      * @principle Allows for group discovery and management by all authenticated users.
      */
     match /groups/{groupId} {
-      allow read, list, write: if isSignedIn();
+      allow read, write: if isSignedIn();
     }
     
     // --------------------------------------------------------------------------------
@@ -154,6 +152,28 @@ service cloud.firestore {
      * @principle Allows any authenticated user to create, update, and view attendance sessions.
      */
     match /attendance/{sessionId} {
+      allow read, write: if isSignedIn();
+    }
+    
+    // --------------------------------------------------------------------------------
+    // SMS Rules (/smsTemplates, /smsHistory)
+    // --------------------------------------------------------------------------------
+
+    /**
+     * @description Manages reusable SMS templates.
+     * @path /smsTemplates/{templateId}
+     * @allow (read, write) Any authenticated user can manage SMS templates.
+     */
+    match /smsTemplates/{templateId} {
+      allow read, write: if isSignedIn();
+    }
+
+    /**
+     * @description Manages the log of sent SMS messages.
+     * @path /smsHistory/{messageId}
+     * @allow (read, write) Any authenticated user can manage the SMS history.
+     */
+    match /smsHistory/{messageId} {
       allow read, write: if isSignedIn();
     }
 
@@ -253,3 +273,5 @@ service cloud.firestore {
     }
   }
 }
+
+    

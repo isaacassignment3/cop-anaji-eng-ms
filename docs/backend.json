@@ -323,6 +323,33 @@
         "attendeeIds": { "type": "array", "items": { "type": "string" }, "description": "Array of user IDs of members who attended." }
       },
       "required": ["id", "name", "date", "type", "groupId", "status", "createdBy"]
+    },
+    "SmsTemplate": {
+      "title": "SMS Template",
+      "type": "object",
+      "description": "Represents a reusable SMS message template.",
+      "properties": {
+        "id": { "type": "string", "description": "Unique identifier for the template." },
+        "title": { "type": "string", "description": "The title of the template for easy identification." },
+        "content": { "type": "string", "description": "The body of the SMS message." },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Timestamp when the template was created." }
+      },
+      "required": ["id", "title", "content", "createdAt"]
+    },
+    "SmsMessage": {
+      "title": "SMS Message",
+      "type": "object",
+      "description": "Represents a sent SMS message, part of a bulk dispatch.",
+      "properties": {
+        "id": { "type": "string", "description": "Unique identifier for the message log." },
+        "content": { "type": "string", "description": "The body of the SMS message that was sent." },
+        "sentAt": { "type": "string", "format": "date-time", "description": "Timestamp when the message was sent." },
+        "senderId": { "type": "string", "description": "The user ID of the admin who sent the message." },
+        "recipientCount": { "type": "number", "description": "Number of recipients the message was sent to." },
+        "groupNames": { "type": "array", "items": { "type": "string" }, "description": "Names of the groups the message was sent to." },
+        "status": { "type": "string", "enum": ["sent", "failed", "pending"], "description": "The status of the bulk message dispatch." }
+      },
+      "required": ["id", "content", "sentAt", "senderId", "recipientCount", "status"]
     }
   },
   "auth": {
@@ -476,8 +503,28 @@
             }
           ]
         }
+      },
+      {
+        "path": "/smsTemplates/{templateId}",
+        "definition": {
+          "entityName": "SmsTemplate",
+          "schema": { "$ref": "#/backend/entities/SmsTemplate" },
+          "description": "Stores reusable SMS templates. All authenticated users can manage them for now.",
+          "params": [{ "name": "templateId", "description": "The unique ID for the SMS template." }]
+        }
+      },
+      {
+        "path": "/smsHistory/{messageId}",
+        "definition": {
+          "entityName": "SmsMessage",
+          "schema": { "$ref": "#/backend/entities/SmsMessage" },
+          "description": "Stores a log of sent SMS messages. All authenticated users can read for now.",
+          "params": [{ "name": "messageId", "description": "The unique ID for the sent message log." }]
+        }
       }
     ],
     "reasoning": "The Firestore structure is designed to optimize for security, scalability, and ease of querying, while adhering to the principle of Authorization Independence. Path-based ownership is used where applicable to simplify security rules. Denormalization is used to avoid `get()` calls in security rules.\n\n*   **/users/{userId}**: Stores user profiles.  Authorization: Only the user can read/write their own profile.\n*   **/themes/{themeId}**: Stores themes.  Authorization: Publicly readable.  Write access may be restricted to admins (roles to be implemented later, for now, no write).\n*   **/themes/{themeId}/lessons/{lessonId}**: Stores lessons associated with a theme. Includes denormalized `themeId` for authorization independence. Authorization: Publicly readable.  Write access may be restricted to admins.\n*   **/lessons/{lessonId}/quizzes/{quizId}**: Stores quizzes associated with a lesson. Includes denormalized `lessonId` for authorization independence. Authorization: Publicly readable.  Write access may be restricted to admins.\n*   **/quizzes/{quizId}/questions/{questionId}**: Stores questions associated with a quiz. Includes denormalized `quizId` for authorization independence. Authorization: Publicly readable.  Write access may be restricted to admins.\n*   **/users/{userId}/progress/{progressId}**: Stores user progress. Authorization: Only the user can read/write their own progress.\n*   **/groups/{groupId}**: Stores groups. All authenticated users can read. Writes are currently restricted, but could be opened to specific roles later."
   }
 }
+
+    
