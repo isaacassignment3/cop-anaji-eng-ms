@@ -89,6 +89,8 @@ import {
   DrawerTitle,
   DrawerTrigger,
 } from '@/components/ui/drawer';
+import { ScrollArea } from '@/components/ui/scroll-area';
+
 
 type EmergencyContact = {
   fullName?: string;
@@ -256,157 +258,159 @@ function MemberForm({
 
   return (
     <form onSubmit={handleSubmit} className="flex flex-col h-full">
-        <DrawerHeader className="text-left sm:text-center p-4 border-b">
-          <DrawerTitle>{member ? 'Edit Member' : 'Add New Member'}</DrawerTitle>
-          <DrawerDescription>
-            {member
-              ? 'Update the details for this member.'
-              : 'Enter the details for the new member.'}
-          </DrawerDescription>
-        </DrawerHeader>
-      <div className="p-4 overflow-y-auto flex-grow">
-        <div className="grid gap-6">
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-            <div className="space-y-2">
-              <Label htmlFor="firstName">First Name</Label>
-              <Input id="firstName" value={formData.firstName} onChange={handleChange} required />
+      <DrawerHeader className="text-left sm:text-center p-4 border-b shrink-0">
+        <DrawerTitle>{member ? 'Edit Member' : 'Add New Member'}</DrawerTitle>
+        <DrawerDescription>
+          {member
+            ? 'Update the details for this member.'
+            : 'Enter the details for the new member.'}
+        </DrawerDescription>
+      </DrawerHeader>
+      <ScrollArea className="flex-grow">
+        <div className="p-4">
+          <div className="grid gap-6">
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+              <div className="space-y-2">
+                <Label htmlFor="firstName">First Name</Label>
+                <Input id="firstName" value={formData.firstName} onChange={handleChange} required />
+              </div>
+              <div className="space-y-2">
+                <Label htmlFor="lastName">Last Name</Label>
+                <Input id="lastName" value={formData.lastName} onChange={handleChange} required />
+              </div>
             </div>
+            
             <div className="space-y-2">
-              <Label htmlFor="lastName">Last Name</Label>
-              <Input id="lastName" value={formData.lastName} onChange={handleChange} required />
+              <Label htmlFor="profileImageUrl">Profile Image URL</Label>
+              <Input id="profileImageUrl" value={formData.profileImageUrl} onChange={handleChange} placeholder="https://example.com/image.png"/>
             </div>
-          </div>
-          
-          <div className="space-y-2">
-            <Label htmlFor="profileImageUrl">Profile Image URL</Label>
-            <Input id="profileImageUrl" value={formData.profileImageUrl} onChange={handleChange} placeholder="https://example.com/image.png"/>
-          </div>
 
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-            <div className="space-y-2">
-              <Label htmlFor="email">Email</Label>
-              <Input id="email" type="email" value={formData.email} onChange={handleChange} required />
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+              <div className="space-y-2">
+                <Label htmlFor="email">Email</Label>
+                <Input id="email" type="email" value={formData.email} onChange={handleChange} required />
+              </div>
+              <div className="space-y-2">
+                <Label htmlFor="phone">Phone Number</Label>
+                <Input id="phone" type="tel" value={formData.phone} onChange={handleChange} placeholder="+233..."/>
+              </div>
             </div>
-            <div className="space-y-2">
-              <Label htmlFor="phone">Phone Number</Label>
-              <Input id="phone" type="tel" value={formData.phone} onChange={handleChange} placeholder="+233..."/>
-            </div>
-          </div>
 
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-              <div className="space-y-2">
-                  <Label htmlFor="gender">Gender</Label>
-                  <Select value={formData.gender} onValueChange={(value: 'male' | 'female' | 'other') => setFormData((p) => ({ ...p, gender: value }))}>
-                      <SelectTrigger id="gender"><SelectValue placeholder="Select gender" /></SelectTrigger>
-                      <SelectContent>
-                          <SelectItem value="male">Male</SelectItem>
-                          <SelectItem value="female">Female</SelectItem>
-                          <SelectItem value="other">Other</SelectItem>
-                      </SelectContent>
-                  </Select>
-              </div>
-              <div className="space-y-2">
-                  <Label>Date of Birth</Label>
-                  <div className="flex gap-2">
-                      <Select value={String(dob.day)} onValueChange={(v) => handleDobChange('day', v)}>
-                          <SelectTrigger><SelectValue placeholder="Day" /></SelectTrigger>
-                          <SelectContent>{days.map(d => <SelectItem key={d} value={String(d)}>{d}</SelectItem>)}</SelectContent>
-                      </Select>
-                      <Select value={String(dob.month)} onValueChange={(v) => handleDobChange('month', v)}>
-                          <SelectTrigger><SelectValue placeholder="Month" /></SelectTrigger>
-                          <SelectContent>{months.map(m => <SelectItem key={m} value={String(m)}>{m}</SelectItem>)}</SelectContent>
-                      </Select>
-                      <Select value={String(dob.year)} onValueChange={(v) => handleDobChange('year', v)}>
-                          <SelectTrigger><SelectValue placeholder="Year" /></SelectTrigger>
-                          <SelectContent>{years.map(y => <SelectItem key={y} value={String(y)}>{y}</SelectItem>)}</SelectContent>
-                      </Select>
-                  </div>
-              </div>
-          </div>
-          
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-              <div className="space-y-2">
-                  <Label htmlFor="occupation">Occupation</Label>
-                  <Input id="occupation" value={formData.occupation} onChange={handleChange} />
-              </div>
-              <div className="space-y-2">
-                  <Label htmlFor="location">Location / GPS Address</Label>
-                  <Input id="location" value={formData.location} onChange={handleChange} />
-              </div>
-          </div>
-
-          <div className="space-y-2">
-            <Label>Groups</Label>
-            <Popover>
-              <PopoverTrigger asChild>
-                <Button variant="outline" className="w-full justify-start font-normal">
-                  <span className="truncate">
-                    {formData.groupIds.length > 0 
-                    ? groups.filter(g => formData.groupIds.includes(g.id)).map(g => g.name).join(', ')
-                    : "Select groups"}
-                  </span>
-                  <ChevronDown className="ml-auto h-4 w-4 shrink-0 opacity-50" />
-                </Button>
-              </PopoverTrigger>
-              <PopoverContent className="w-[--radix-popover-trigger-width] p-0">
-                <div className="p-2 space-y-1">
-                  {groups.map(group => (
-                      <Label key={group.id} className="flex items-center gap-2 font-normal p-2 rounded-md hover:bg-accent">
-                          <Checkbox 
-                              checked={formData.groupIds.includes(group.id)}
-                              onCheckedChange={(checked) => {
-                                  setFormData(prev => ({
-                                      ...prev,
-                                      groupIds: checked ? [...prev.groupIds, group.id] : prev.groupIds.filter(id => id !== group.id)
-                                  }))
-                              }}
-                          />
-                          {group.name}
-                      </Label>
-                  ))}
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                <div className="space-y-2">
+                    <Label htmlFor="gender">Gender</Label>
+                    <Select value={formData.gender} onValueChange={(value: 'male' | 'female' | 'other') => setFormData((p) => ({ ...p, gender: value }))}>
+                        <SelectTrigger id="gender"><SelectValue placeholder="Select gender" /></SelectTrigger>
+                        <SelectContent>
+                            <SelectItem value="male">Male</SelectItem>
+                            <SelectItem value="female">Female</SelectItem>
+                            <SelectItem value="other">Other</SelectItem>
+                        </SelectContent>
+                    </Select>
                 </div>
-              </PopoverContent>
-            </Popover>
-          </div>
-          
-          <div>
-              <Label>Emergency Contact</Label>
-              <div className="grid grid-cols-1 md:grid-cols-3 gap-4 mt-2 border p-4 rounded-lg">
-                  <div className="space-y-2">
-                      <Label htmlFor="emergencyContact_fullName" className="text-xs">Full Name</Label>
-                      <Input id="emergencyContact_fullName" value={formData.emergencyContact_fullName} onChange={handleChange}/>
-                  </div>
-                  <div className="space-y-2">
-                      <Label htmlFor="emergencyContact_relationship" className="text-xs">Relationship</Label>
-                      <Input id="emergencyContact_relationship" value={formData.emergencyContact_relationship} onChange={handleChange}/>
-                  </div>
-                  <div className="space-y-2">
-                      <Label htmlFor="emergencyContact_phone" className="text-xs">Phone Number</Label>
-                      <Input id="emergencyContact_phone" type="tel" value={formData.emergencyContact_phone} onChange={handleChange}/>
-                  </div>
-              </div>
-          </div>
+                <div className="space-y-2">
+                    <Label>Date of Birth</Label>
+                    <div className="flex gap-2">
+                        <Select value={String(dob.day)} onValueChange={(v) => handleDobChange('day', v)}>
+                            <SelectTrigger><SelectValue placeholder="Day" /></SelectTrigger>
+                            <SelectContent>{days.map(d => <SelectItem key={d} value={String(d)}>{d}</SelectItem>)}</SelectContent>
+                        </Select>
+                        <Select value={String(dob.month)} onValueChange={(v) => handleDobChange('month', v)}>
+                            <SelectTrigger><SelectValue placeholder="Month" /></SelectTrigger>
+                            <SelectContent>{months.map(m => <SelectItem key={m} value={String(m)}>{m}</SelectItem>)}</SelectContent>
+                        </Select>
+                        <Select value={String(dob.year)} onValueChange={(v) => handleDobChange('year', v)}>
+                            <SelectTrigger><SelectValue placeholder="Year" /></SelectTrigger>
+                            <SelectContent>{years.map(y => <SelectItem key={y} value={String(y)}>{y}</SelectItem>)}</SelectContent>
+                        </Select>
+                    </div>
+                </div>
+            </div>
+            
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                <div className="space-y-2">
+                    <Label htmlFor="occupation">Occupation</Label>
+                    <Input id="occupation" value={formData.occupation} onChange={handleChange} />
+                </div>
+                <div className="space-y-2">
+                    <Label htmlFor="location">Location / GPS Address</Label>
+                    <Input id="location" value={formData.location} onChange={handleChange} />
+                </div>
+            </div>
 
-          <div className="space-y-2">
-            <Label htmlFor="status">Status</Label>
-            <Select
-              value={formData.status}
-              onValueChange={(value : 'active' | 'inactive') =>
-                setFormData((p) => ({ ...p, status: value }))
-              }
-            >
-              <SelectTrigger id="status">
-                <SelectValue placeholder="Select status" />
-              </SelectTrigger>
-              <SelectContent>
-                <SelectItem value="active">Active</SelectItem>
-                <SelectItem value="inactive">Inactive</SelectItem>
-              </SelectContent>
-            </Select>
+            <div className="space-y-2">
+              <Label>Groups</Label>
+              <Popover>
+                <PopoverTrigger asChild>
+                  <Button variant="outline" className="w-full justify-start font-normal">
+                    <span className="truncate">
+                      {formData.groupIds.length > 0 
+                      ? groups.filter(g => formData.groupIds.includes(g.id)).map(g => g.name).join(', ')
+                      : "Select groups"}
+                    </span>
+                    <ChevronDown className="ml-auto h-4 w-4 shrink-0 opacity-50" />
+                  </Button>
+                </PopoverTrigger>
+                <PopoverContent className="w-[--radix-popover-trigger-width] p-0">
+                  <div className="p-2 space-y-1">
+                    {groups.map(group => (
+                        <Label key={group.id} className="flex items-center gap-2 font-normal p-2 rounded-md hover:bg-accent">
+                            <Checkbox 
+                                checked={formData.groupIds.includes(group.id)}
+                                onCheckedChange={(checked) => {
+                                    setFormData(prev => ({
+                                        ...prev,
+                                        groupIds: checked ? [...prev.groupIds, group.id] : prev.groupIds.filter(id => id !== group.id)
+                                    }))
+                                }}
+                            />
+                            {group.name}
+                        </Label>
+                    ))}
+                  </div>
+                </PopoverContent>
+              </Popover>
+            </div>
+            
+            <div>
+                <Label>Emergency Contact</Label>
+                <div className="grid grid-cols-1 md:grid-cols-3 gap-4 mt-2 border p-4 rounded-lg">
+                    <div className="space-y-2">
+                        <Label htmlFor="emergencyContact_fullName" className="text-xs">Full Name</Label>
+                        <Input id="emergencyContact_fullName" value={formData.emergencyContact_fullName} onChange={handleChange}/>
+                    </div>
+                    <div className="space-y-2">
+                        <Label htmlFor="emergencyContact_relationship" className="text-xs">Relationship</Label>
+                        <Input id="emergencyContact_relationship" value={formData.emergencyContact_relationship} onChange={handleChange}/>
+                    </div>
+                    <div className="space-y-2">
+                        <Label htmlFor="emergencyContact_phone" className="text-xs">Phone Number</Label>
+                        <Input id="emergencyContact_phone" type="tel" value={formData.emergencyContact_phone} onChange={handleChange}/>
+                    </div>
+                </div>
+            </div>
+
+            <div className="space-y-2">
+              <Label htmlFor="status">Status</Label>
+              <Select
+                value={formData.status}
+                onValueChange={(value : 'active' | 'inactive') =>
+                  setFormData((p) => ({ ...p, status: value }))
+                }
+              >
+                <SelectTrigger id="status">
+                  <SelectValue placeholder="Select status" />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="active">Active</SelectItem>
+                  <SelectItem value="inactive">Inactive</SelectItem>
+                </SelectContent>
+              </Select>
+            </div>
           </div>
         </div>
-      </div>
-      <DrawerFooter className="p-4 border-t">
+      </ScrollArea>
+      <DrawerFooter className="p-4 border-t shrink-0">
         <Button variant="outline" onClick={onClose}>Cancel</Button>
         <Button type="submit" disabled={isSubmitting}>
           {isSubmitting ? <Loader2 className="animate-spin" /> : 'Save Member'}
