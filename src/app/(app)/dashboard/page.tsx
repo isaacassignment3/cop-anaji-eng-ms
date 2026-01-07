@@ -1,11 +1,52 @@
 'use client';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
-import { ArrowUpRight, MessageSquare, Users, CalendarCheck, TrendingUp, Users2, Send, Calendar as CalendarIcon, FileText, Settings2, History, Contact, Smile, Milestone, Pencil } from 'lucide-react';
+import { ArrowUpRight, MessageSquare, Users, CalendarCheck, TrendingUp, Users2, Send, Calendar as CalendarIcon, FileText, Settings2, History, Contact, Smile, Milestone, Pencil, Loader2 } from 'lucide-react';
 import Link from 'next/link';
 import Image from 'next/image';
+import { useCollection, useFirestore, useMemoFirebase } from '@/firebase';
+import { collection, query, orderBy, limit } from 'firebase/firestore';
+import { useMemo } from 'react';
+import { formatDistanceToNow } from 'date-fns';
+
+type Member = {
+  id: string;
+  firstName: string;
+  lastName: string;
+  status?: 'active' | 'inactive';
+  dateJoined?: any;
+};
+
+type Group = {
+  id: string;
+  name: string;
+};
+
 
 export default function DashboardPage() {
+  const firestore = useFirestore();
+
+  const membersQuery = useMemoFirebase(
+    () => query(collection(firestore, 'users'), orderBy('dateJoined', 'desc')),
+    [firestore]
+  );
+  const { data: members, isLoading: membersLoading } = useCollection<Member>(membersQuery);
+
+  const groupsQuery = useMemoFirebase(
+    () => collection(firestore, 'groups'),
+    [firestore]
+  );
+  const { data: groups, isLoading: groupsLoading } = useCollection<Group>(groupsQuery);
+  
+  const isLoading = membersLoading || groupsLoading;
+
+  const activeMembersCount = useMemo(
+    () => members?.filter((m) => m.status === 'active').length || 0,
+    [members]
+  );
+  
+  const recentMembers = members?.slice(0, 2) || [];
+
   return (
     <div className="flex flex-col gap-8">
       <Card className="relative overflow-hidden">
@@ -19,48 +60,64 @@ export default function DashboardPage() {
         </div>
       </Card>
 
-      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
-        <Card>
-          <CardHeader className="flex flex-row items-center justify-between pb-2">
-            <CardTitle className="text-sm font-medium">Total Members</CardTitle>
-            <Users2 className="h-4 w-4 text-muted-foreground" />
-          </CardHeader>
-          <CardContent>
-            <div className="text-2xl font-bold">3</div>
-            <p className="text-xs text-muted-foreground">Active members</p>
-          </CardContent>
-        </Card>
-        <Card>
-          <CardHeader className="flex flex-row items-center justify-between pb-2">
-            <CardTitle className="text-sm font-medium">SMS Sent Today</CardTitle>
-            <Send className="h-4 w-4 text-muted-foreground" />
-          </CardHeader>
-          <CardContent>
-            <div className="text-2xl font-bold">0</div>
-            <p className="text-xs text-muted-foreground">Messages today</p>
-          </CardContent>
-        </Card>
-        <Card>
-          <CardHeader className="flex flex-row items-center justify-between pb-2">
-            <CardTitle className="text-sm font-medium">Active Groups</CardTitle>
-            <Users className="h-4 w-4 text-muted-foreground" />
-          </CardHeader>
-          <CardContent>
-            <div className="text-2xl font-bold">6</div>
-            <p className="text-xs text-muted-foreground">Ministry groups</p>
-          </CardContent>
-        </Card>
-        <Card>
-          <CardHeader className="flex flex-row items-center justify-between pb-2">
-            <CardTitle className="text-sm font-medium">This Month</CardTitle>
-            <TrendingUp className="h-4 w-4 text-muted-foreground" />
-          </CardHeader>
-          <CardContent>
-            <div className="text-2xl font-bold">0</div>
-            <p className="text-xs text-muted-foreground">Total SMS sent</p>
-          </CardContent>
-        </Card>
+      { isLoading ? (
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
+            {[...Array(4)].map((_, i) => (
+                <Card key={i}>
+                    <CardHeader className="flex flex-row items-center justify-between pb-2">
+                        <CardTitle className="text-sm font-medium"><Loader2 className="h-4 w-4 animate-spin"/></CardTitle>
+                    </CardHeader>
+                    <CardContent>
+                        <div className="text-2xl font-bold"><Loader2 className="h-6 w-6 animate-spin"/></div>
+                    </CardContent>
+                </Card>
+            ))}
+        </div>
+      ) : (
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
+            <Card>
+            <CardHeader className="flex flex-row items-center justify-between pb-2">
+                <CardTitle className="text-sm font-medium">Total Members</CardTitle>
+                <Users2 className="h-4 w-4 text-muted-foreground" />
+            </CardHeader>
+            <CardContent>
+                <div className="text-2xl font-bold">{members?.length || 0}</div>
+                <p className="text-xs text-muted-foreground">Total members in the system</p>
+            </CardContent>
+            </Card>
+            <Card>
+            <CardHeader className="flex flex-row items-center justify-between pb-2">
+                <CardTitle className="text-sm font-medium">SMS Sent Today</CardTitle>
+                <Send className="h-4 w-4 text-muted-foreground" />
+            </CardHeader>
+            <CardContent>
+                <div className="text-2xl font-bold">0</div>
+                <p className="text-xs text-muted-foreground">Messages today</p>
+            </CardContent>
+            </Card>
+            <Card>
+            <CardHeader className="flex flex-row items-center justify-between pb-2">
+                <CardTitle className="text-sm font-medium">Active Groups</CardTitle>
+                <Users className="h-4 w-4 text-muted-foreground" />
+            </CardHeader>
+            <CardContent>
+                <div className="text-2xl font-bold">{groups?.length || 0}</div>
+                <p className="text-xs text-muted-foreground">Ministry groups</p>
+            </CardContent>
+            </Card>
+            <Card>
+            <CardHeader className="flex flex-row items-center justify-between pb-2">
+                <CardTitle className="text-sm font-medium">Active Members</CardTitle>
+                <TrendingUp className="h-4 w-4 text-muted-foreground" />
+            </CardHeader>
+            <CardContent>
+                <div className="text-2xl font-bold">{activeMembersCount}</div>
+                <p className="text-xs text-muted-foreground">Members with active status</p>
+            </CardContent>
+            </Card>
       </div>
+      )}
+
 
       <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
         <Card className="flex flex-col justify-between">
@@ -102,7 +159,9 @@ export default function DashboardPage() {
             </div>
           </CardHeader>
           <CardContent>
-            <Button variant="secondary" className="w-full">Get Started</Button>
+            <Button asChild variant="secondary" className="w-full">
+                <Link href="/dashboard/members">Get Started</Link>
+            </Button>
           </CardContent>
         </Card>
       </div>
@@ -112,22 +171,25 @@ export default function DashboardPage() {
           <CardTitle>Recent Activity</CardTitle>
         </CardHeader>
         <CardContent>
-          <div className="space-y-4">
-            <div className="flex justify-between items-center">
-              <div>
-                <p className="font-semibold">New Member Added</p>
-                <p className="text-sm text-muted-foreground">Francis Darko Affum joined the system</p>
-              </div>
-              <p className="text-sm text-muted-foreground">13 days ago</p>
+          { isLoading ? (
+            <div className="flex justify-center items-center h-24">
+                <Loader2 className="h-8 w-8 animate-spin"/>
             </div>
-            <div className="flex justify-between items-center">
-              <div>
-                <p className="font-semibold">New Member Added</p>
-                <p className="text-sm text-muted-foreground">Another Person joined the system</p>
-              </div>
-              <p className="text-sm text-muted-foreground">93 days ago</p>
+          ) : (
+            <div className="space-y-4">
+                {recentMembers.length > 0 ? recentMembers.map(member => (
+                    <div key={member.id} className="flex justify-between items-center">
+                        <div>
+                            <p className="font-semibold">New Member Added</p>
+                            <p className="text-sm text-muted-foreground">{member.firstName} {member.lastName} joined the system</p>
+                        </div>
+                        <p className="text-sm text-muted-foreground">
+                            {member.dateJoined ? formatDistanceToNow(member.dateJoined.toDate(), { addSuffix: true }) : ''}
+                        </p>
+                    </div>
+                )) : <p className="text-sm text-muted-foreground text-center">No recent activity.</p>}
             </div>
-          </div>
+          )}
         </CardContent>
       </Card>
     </div>
