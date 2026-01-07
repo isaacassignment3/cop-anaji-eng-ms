@@ -13,6 +13,13 @@ import {
   Mail,
   Loader2,
   ChevronDown,
+  Info,
+  Calendar,
+  Briefcase,
+  MapPin,
+  HeartHandshake,
+  Send,
+  User,
 } from 'lucide-react';
 import { Avatar, AvatarImage, AvatarFallback } from '@/components/ui/avatar';
 import { Badge } from '@/components/ui/badge';
@@ -27,6 +34,7 @@ import {
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuItem,
+  DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
 import { Input } from '@/components/ui/input';
@@ -62,11 +70,14 @@ import {
   addDocumentNonBlocking,
   updateDocumentNonBlocking,
   deleteDocumentNonBlocking,
+  useUser,
 } from '@/firebase';
 import { collection, doc, serverTimestamp } from 'firebase/firestore';
 import { useToast } from '@/hooks/use-toast';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 import { Checkbox } from '@/components/ui/checkbox';
+import { Textarea } from '@/components/ui/textarea';
+import { format, parseISO } from 'date-fns';
 
 type EmergencyContact = {
   fullName?: string;
@@ -179,7 +190,7 @@ function MemberFormDialog({
     
     const dataToSave = {
         ...memberData,
-        groupIds: formData.groupIds, // Ensure groupIds is included
+        groupIds: formData.groupIds,
         emergencyContact: {
             fullName: emergencyContact_fullName,
             relationship: emergencyContact_relationship,
@@ -201,7 +212,6 @@ function MemberFormDialog({
         const docRef = await addDocumentNonBlocking(usersCol, docData);
         if(docRef) {
           const memberRef = doc(firestore, 'users', docRef.id);
-          // Set the ID in the document after creation
           await updateDocumentNonBlocking(memberRef, { id: docRef.id });
         }
         toast({ title: 'Member added successfully' });
@@ -421,8 +431,7 @@ function DeleteMemberDialog({ memberId, onDeleted }: { memberId: string, onDelet
   const handleDelete = async () => {
     setIsDeleting(true);
     try {
-      const memberRef = doc(firestore, 'users', memberId);
-      await deleteDocumentNonBlocking(memberRef);
+      await deleteDocumentNonBlocking(doc(firestore, 'users', memberId));
       toast({ title: 'Member deleted successfully' });
       setOpen(false);
       onDeleted();
@@ -467,6 +476,144 @@ function DeleteMemberDialog({ memberId, onDeleted }: { memberId: string, onDelet
   );
 }
 
+function ViewMemberDialog({ member, groups }: { member: Member; groups: Group[] }) {
+    const getGroupNames = (groupIds?: string[]) => {
+      if (!groupIds || !groups) return 'N/A';
+      return groupIds.map(id => groups.find(g => g.id === id)?.name).filter(Boolean).join(', ') || 'No groups';
+    };
+  
+    return (
+      <DialogContent className="max-w-2xl">
+        <DialogHeader>
+          <DialogTitle>Member Details</DialogTitle>
+        </DialogHeader>
+        <div className="max-h-[70vh] overflow-y-auto p-1 pr-4">
+          <div className="flex flex-col items-center gap-4 py-4">
+            <Avatar className="h-24 w-24">
+              <AvatarImage src={member.profileImageUrl || `https://picsum.photos/seed/${member.id}/100/100`} />
+              <AvatarFallback>{member.firstName?.charAt(0)}{member.lastName?.charAt(0)}</AvatarFallback>
+            </Avatar>
+            <div className="text-center">
+              <h2 className="text-2xl font-bold">{member.firstName} {member.lastName}</h2>
+              <p className="text-muted-foreground">{member.email}</p>
+            </div>
+          </div>
+          <div className="grid grid-cols-2 gap-4 text-sm">
+            <div className="flex items-center gap-2 p-2 bg-muted rounded-md">
+                <Phone className="h-4 w-4 text-muted-foreground" />
+                <span>{member.phone || 'N/A'}</span>
+            </div>
+            <div className="flex items-center gap-2 p-2 bg-muted rounded-md">
+                <Users className="h-4 w-4 text-muted-foreground" />
+                <span className="truncate">{getGroupNames(member.groupIds)}</span>
+            </div>
+             <div className="flex items-center gap-2 p-2 bg-muted rounded-md">
+                <Info className="h-4 w-4 text-muted-foreground" />
+                <span className="capitalize">{member.gender || 'N/A'}</span>
+            </div>
+            <div className="flex items-center gap-2 p-2 bg-muted rounded-md">
+                <Calendar className="h-4 w-4 text-muted-foreground" />
+                <span>{member.dateOfBirth ? format(parseISO(member.dateOfBirth), 'do MMMM, yyyy') : 'N/A'}</span>
+            </div>
+             <div className="flex items-center gap-2 p-2 bg-muted rounded-md">
+                <Briefcase className="h-4 w-4 text-muted-foreground" />
+                <span>{member.occupation || 'N/A'}</span>
+            </div>
+            <div className="flex items-center gap-2 p-2 bg-muted rounded-md">
+                <MapPin className="h-4 w-4 text-muted-foreground" />
+                <span className="truncate">{member.location || 'N/A'}</span>
+            </div>
+          </div>
+          <div className="mt-4">
+            <h3 className="font-semibold mb-2 flex items-center gap-2"><HeartHandshake className="h-4 w-4"/>Emergency Contact</h3>
+            <div className="p-4 border rounded-lg space-y-2 text-sm">
+                <p><strong>Name:</strong> {member.emergencyContact?.fullName || 'N/A'}</p>
+                <p><strong>Relationship:</strong> {member.emergencyContact?.relationship || 'N/A'}</p>
+                <p><strong>Phone:</strong> {member.emergencyContact?.phone || 'N/A'}</p>
+            </div>
+          </div>
+        </div>
+        <DialogFooter>
+          <DialogTrigger asChild>
+            <Button variant="outline">Close</Button>
+          </DialogTrigger>
+        </DialogFooter>
+      </DialogContent>
+    );
+  }
+
+  function SendSmsDialog({ member }: { member: Member }) {
+    const [message, setMessage] = useState(`Hi ${member.firstName}, `);
+    const [isSubmitting, setIsSubmitting] = useState(false);
+    const firestore = useFirestore();
+    const { user } = useUser();
+    const { toast } = useToast();
+    const [open, setOpen] = useState(false);
+  
+    const handleSendSms = async () => {
+      if (!message || !member.phone || !user) {
+        toast({ variant: 'destructive', title: 'Missing Information', description: 'Message is empty or member has no phone number.' });
+        return;
+      }
+      setIsSubmitting(true);
+  
+      try {
+        const historyCol = collection(firestore, 'smsHistory');
+        await addDocumentNonBlocking(historyCol, {
+          content: message,
+          sentAt: serverTimestamp(),
+          senderId: user.uid,
+          recipientCount: 1,
+          groupNames: [`Individual: ${member.firstName} ${member.lastName}`],
+          status: 'sent',
+        });
+  
+        toast({ title: 'SMS Sent!', description: `Message sent to ${member.firstName}.` });
+        setOpen(false);
+      } catch (error) {
+        toast({ variant: 'destructive', title: 'Error', description: 'Failed to send SMS.' });
+        console.error(error);
+      } finally {
+        setIsSubmitting(false);
+      }
+    };
+  
+    return (
+      <Dialog open={open} onOpenChange={setOpen}>
+        <DialogTrigger asChild>
+          <DropdownMenuItem onSelect={(e) => e.preventDefault()}>
+            <Send className="mr-2 h-4 w-4" /> Send SMS
+          </DropdownMenuItem>
+        </DialogTrigger>
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>Send SMS to {member.firstName}</DialogTitle>
+            <DialogDescription>
+              Sending message to {member.phone}.
+            </DialogDescription>
+          </DialogHeader>
+          <div className="space-y-2">
+            <Label htmlFor="message-text">Message</Label>
+            <Textarea 
+              id="message-text"
+              value={message}
+              onChange={(e) => setMessage(e.target.value)}
+              rows={5}
+              placeholder="Type your message..."
+            />
+          </div>
+          <DialogFooter>
+            <Button variant="outline" onClick={() => setOpen(false)}>Cancel</Button>
+            <Button onClick={handleSendSms} disabled={isSubmitting}>
+              {isSubmitting && <Loader2 className="animate-spin mr-2" />}
+              Send
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+    );
+  }
+
 export default function MembersPage() {
   const [search, setSearch] = useState('');
   const firestore = useFirestore();
@@ -482,6 +629,9 @@ export default function MembersPage() {
     [firestore]
   );
   const { data: groups, isLoading: groupsLoading } = useCollection<Group>(groupsQuery);
+
+  const [viewingMember, setViewingMember] = useState<Member | null>(null);
+
 
   const filteredMembers = useMemo(() => {
     return (
@@ -587,109 +737,118 @@ export default function MembersPage() {
         </CardHeader>
         <CardContent>
           <div className="overflow-x-auto">
-            <Table>
-              <TableHeader>
-                <TableRow>
-                  <TableHead>Name</TableHead>
-                  <TableHead>Contact</TableHead>
-                  <TableHead>Group</TableHead>
-                  <TableHead>Date Joined</TableHead>
-                  <TableHead>Status</TableHead>
-                  <TableHead className="text-right">Actions</TableHead>
-                </TableRow>
-              </TableHeader>
-              <TableBody>
-                {isLoading ? (
-                  <TableRow>
-                    <TableCell colSpan={6} className="text-center h-24">
-                      <div className="flex justify-center items-center">
-                        <Loader2 className="h-8 w-8 animate-spin" />
-                      </div>
-                    </TableCell>
-                  </TableRow>
-                ) : filteredMembers.length > 0 ? (
-                  filteredMembers.map((member) => (
-                    <TableRow key={member.id}>
-                      <TableCell>
-                        <div className="flex items-center gap-3">
-                          <Avatar>
-                            <AvatarImage
-                              src={member.profileImageUrl || `https://picsum.photos/seed/${member.id}/40/40`}
-                              alt={`${member.firstName} ${member.lastName}`}
-                            />
-                            <AvatarFallback>
-                              {member.firstName?.charAt(0)}
-                              {member.lastName?.charAt(0)}
-                            </AvatarFallback>
-                          </Avatar>
-                          <span className="font-medium">{`${member.firstName || ''} ${member.lastName || ''}`}</span>
-                        </div>
-                      </TableCell>
-                      <TableCell>
-                        <div className="flex flex-col gap-1 text-sm">
-                          {member.phone && (
-                            <div className="flex items-center gap-2">
-                              <Phone className="h-3 w-3 text-muted-foreground" />
-                              <span>{member.phone}</span>
-                            </div>
-                          )}
-                          <div className="flex items-center gap-2">
-                            <Mail className="h-3 w-3 text-muted-foreground" />
-                            <span>{member.email}</span>
-                          </div>
-                        </div>
-                      </TableCell>
-                      <TableCell>
-                        <div className="flex flex-wrap gap-1">
-                          {getGroupNames(member.groupIds).map((name) => (
-                            <Badge key={name} variant="secondary">
-                              {name}
-                            </Badge>
-                          ))}
-                        </div>
-                      </TableCell>
-                      <TableCell>
-                        {member.dateJoined?.toDate
-                          ? member.dateJoined.toDate().toLocaleDateString()
-                          : member.dateJoined
-                          ? new Date(member.dateJoined).toLocaleDateString()
-                          : 'N/A'}
-                      </TableCell>
-                      <TableCell>
-                        <Badge
-                          variant={
-                            member.status === 'active' ? 'default' : 'secondary'
-                          }
-                        >
-                          {member.status}
-                        </Badge>
-                      </TableCell>
-                      <TableCell className="text-right">
-                         <DropdownMenu>
-                            <DropdownMenuTrigger asChild>
-                                <Button variant="ghost" className="h-8 w-8 p-0">
-                                    <span className="sr-only">Open menu</span>
-                                    <MoreHorizontal className="h-4 w-4" />
-                                </Button>
-                            </DropdownMenuTrigger>
-                            <DropdownMenuContent align="end">
-                                <MemberFormDialog member={member} groups={groups || []} onSave={refetchMembers} />
-                                <DropdownMenuItem>View details</DropdownMenuItem>
-                                <DeleteMemberDialog memberId={member.id} onDeleted={refetchMembers} />
-                            </DropdownMenuContent>
-                        </DropdownMenu>
-                      </TableCell>
+            <Dialog>
+                <Table>
+                <TableHeader>
+                    <TableRow>
+                    <TableHead>Name</TableHead>
+                    <TableHead>Contact</TableHead>
+                    <TableHead>Group</TableHead>
+                    <TableHead>Date Joined</TableHead>
+                    <TableHead>Status</TableHead>
+                    <TableHead className="text-right">Actions</TableHead>
                     </TableRow>
-                  ))
-                ) : (
-                  <TableRow>
-                    <TableCell colSpan={6} className="text-center h-24">
-                      No members found.
-                    </TableCell>
-                  </TableRow>
-                )}
-              </TableBody>
-            </Table>
+                </TableHeader>
+                <TableBody>
+                    {isLoading ? (
+                    <TableRow>
+                        <TableCell colSpan={6} className="text-center h-24">
+                        <div className="flex justify-center items-center">
+                            <Loader2 className="h-8 w-8 animate-spin" />
+                        </div>
+                        </TableCell>
+                    </TableRow>
+                    ) : filteredMembers.length > 0 ? (
+                    filteredMembers.map((member) => (
+                        <TableRow key={member.id}>
+                        <TableCell>
+                            <div className="flex items-center gap-3">
+                            <Avatar>
+                                <AvatarImage
+                                src={member.profileImageUrl || `https://picsum.photos/seed/${member.id}/40/40`}
+                                alt={`${member.firstName} ${member.lastName}`}
+                                />
+                                <AvatarFallback>
+                                {member.firstName?.charAt(0)}
+                                {member.lastName?.charAt(0)}
+                                </AvatarFallback>
+                            </Avatar>
+                            <span className="font-medium">{`${member.firstName || ''} ${member.lastName || ''}`}</span>
+                            </div>
+                        </TableCell>
+                        <TableCell>
+                            <div className="flex flex-col gap-1 text-sm">
+                            {member.phone && (
+                                <div className="flex items-center gap-2">
+                                <Phone className="h-3 w-3 text-muted-foreground" />
+                                <span>{member.phone}</span>
+                                </div>
+                            )}
+                            <div className="flex items-center gap-2">
+                                <Mail className="h-3 w-3 text-muted-foreground" />
+                                <span>{member.email}</span>
+                            </div>
+                            </div>
+                        </TableCell>
+                        <TableCell>
+                            <div className="flex flex-wrap gap-1">
+                            {getGroupNames(member.groupIds).map((name) => (
+                                <Badge key={name} variant="secondary">
+                                {name}
+                                </Badge>
+                            ))}
+                            </div>
+                        </TableCell>
+                        <TableCell>
+                            {member.dateJoined?.toDate
+                            ? member.dateJoined.toDate().toLocaleDateString()
+                            : member.dateJoined
+                            ? new Date(member.dateJoined).toLocaleDateString()
+                            : 'N/A'}
+                        </TableCell>
+                        <TableCell>
+                            <Badge
+                            variant={
+                                member.status === 'active' ? 'default' : 'secondary'
+                            }
+                            >
+                            {member.status}
+                            </Badge>
+                        </TableCell>
+                        <TableCell className="text-right">
+                            <DropdownMenu>
+                                <DropdownMenuTrigger asChild>
+                                    <Button variant="ghost" className="h-8 w-8 p-0">
+                                        <span className="sr-only">Open menu</span>
+                                        <MoreHorizontal className="h-4 w-4" />
+                                    </Button>
+                                </DropdownMenuTrigger>
+                                <DropdownMenuContent align="end">
+                                    <DialogTrigger asChild>
+                                        <DropdownMenuItem onSelect={() => setViewingMember(member)}>
+                                            <User className="mr-2 h-4 w-4" /> View Details
+                                        </DropdownMenuItem>
+                                    </DialogTrigger>
+                                    <MemberFormDialog member={member} groups={groups || []} onSave={refetchMembers} />
+                                    <SendSmsDialog member={member} />
+                                    <DropdownMenuSeparator />
+                                    <DeleteMemberDialog memberId={member.id} onDeleted={refetchMembers} />
+                                </DropdownMenuContent>
+                            </DropdownMenu>
+                        </TableCell>
+                        </TableRow>
+                    ))
+                    ) : (
+                    <TableRow>
+                        <TableCell colSpan={6} className="text-center h-24">
+                        No members found.
+                        </TableCell>
+                    </TableRow>
+                    )}
+                </TableBody>
+                </Table>
+                {viewingMember && <ViewMemberDialog member={viewingMember} groups={groups || []} />}
+            </Dialog>
           </div>
         </CardContent>
       </Card>
