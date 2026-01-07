@@ -1,8 +1,8 @@
-"use client";
+'use client';
 
-import Link from "next/link";
-import { useRouter } from "next/navigation";
-import { Button } from "@/components/ui/button";
+import Link from 'next/link';
+import { useRouter } from 'next/navigation';
+import { Button } from '@/components/ui/button';
 import {
   Card,
   CardContent,
@@ -10,18 +10,57 @@ import {
   CardFooter,
   CardHeader,
   CardTitle,
-} from "@/components/ui/card";
-import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
-import { Logo } from "./logo";
+} from '@/components/ui/card';
+import { Input } from '@/components/ui/input';
+import { Label } from '@/components/ui/label';
+import { Logo } from './logo';
+import { useAuth, useFirebase } from '@/firebase';
+import {
+  initiateEmailSignIn,
+  initiateEmailSignUp,
+} from '@/firebase/non-blocking-login';
+import { useState } from 'react';
+import { useToast } from '@/hooks/use-toast';
+import { FirebaseError } from 'firebase/app';
+import { setDocumentNonBlocking } from '@/firebase/non-blocking-updates';
+import { doc } from 'firebase/firestore';
+import { updateProfile } from 'firebase/auth';
 
 export function LoginForm() {
   const router = useRouter();
+  const auth = useAuth();
+  const { toast } = useToast();
 
-  function handleSubmit(event: React.FormEvent<HTMLFormElement>) {
+  async function handleSubmit(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    // For demo purposes, we'll just navigate to the dashboard.
-    router.push("/dashboard");
+    const formData = new FormData(event.currentTarget);
+    const email = formData.get('email') as string;
+    const password = formData.get('password') as string;
+
+    try {
+      await initiateEmailSignIn(auth, email, password);
+      router.push('/dashboard');
+    } catch (e) {
+      console.error(e);
+      let description = 'An unexpected error occurred.';
+      if (e instanceof FirebaseError) {
+        switch (e.code) {
+          case 'auth/user-not-found':
+          case 'auth/wrong-password':
+          case 'auth/invalid-credential':
+            description = 'Invalid email or password.';
+            break;
+          case 'auth/invalid-email':
+            description = 'Please enter a valid email address.';
+            break;
+        }
+      }
+      toast({
+        variant: 'destructive',
+        title: 'Authentication Failed',
+        description,
+      });
+    }
   }
 
   return (
@@ -30,24 +69,36 @@ export function LoginForm() {
         <div className="mx-auto my-4">
           <Logo />
         </div>
-        <CardTitle className="text-2xl font-bold font-headline">Welcome Back</CardTitle>
-        <CardDescription>Enter your email below to login to your account</CardDescription>
+        <CardTitle className="text-2xl font-bold font-headline">
+          Welcome Back
+        </CardTitle>
+        <CardDescription>
+          Enter your email below to login to your account
+        </CardDescription>
       </CardHeader>
       <form onSubmit={handleSubmit}>
         <CardContent className="grid gap-4">
           <div className="grid gap-2">
             <Label htmlFor="email">Email</Label>
-            <Input id="email" type="email" placeholder="m@example.com" required />
+            <Input
+              id="email"
+              name="email"
+              type="email"
+              placeholder="m@example.com"
+              required
+            />
           </div>
           <div className="grid gap-2">
             <Label htmlFor="password">Password</Label>
-            <Input id="password" type="password" required />
+            <Input id="password" name="password" type="password" required />
           </div>
         </CardContent>
         <CardFooter className="flex flex-col gap-4">
-          <Button type="submit" className="w-full">Sign in</Button>
+          <Button type="submit" className="w-full">
+            Sign in
+          </Button>
           <div className="text-center text-sm">
-            Don&apos;t have an account?{" "}
+            Don&apos;t have an account?{' '}
             <Link href="/signup" className="underline">
               Sign up
             </Link>
@@ -60,9 +111,56 @@ export function LoginForm() {
 
 export function SignupForm() {
   const router = useRouter();
-  function handleSubmit(event: React.FormEvent<HTMLFormElement>) {
+  const auth = useAuth();
+  const { firestore } = useFirebase();
+  const { toast } = useToast();
+
+  async function handleSubmit(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    router.push("/dashboard");
+    const formData = new FormData(event.currentTarget);
+    const name = formData.get('name') as string;
+    const email = formData.get('email') as string;
+    const password = formData.get('password') as string;
+
+    try {
+      const userCredential = await initiateEmailSignUp(auth, email, password);
+
+      if (auth.currentUser) {
+        await updateProfile(auth.currentUser, { displayName: name });
+
+        const userRef = doc(firestore, 'users', auth.currentUser.uid);
+        const userData = {
+          id: auth.currentUser.uid,
+          email: auth.currentUser.email,
+          username: name,
+          registrationDate: new Date().toISOString(),
+        };
+        setDocumentNonBlocking(userRef, userData, { merge: true });
+      }
+
+      router.push('/dashboard');
+    } catch (e) {
+      console.error(e);
+      let description = 'An unexpected error occurred.';
+      if (e instanceof FirebaseError) {
+        switch (e.code) {
+          case 'auth/email-already-in-use':
+            description = 'This email is already associated with an account.';
+            break;
+          case 'auth/weak-password':
+            description = 'The password is too weak. Please use a stronger password.';
+            break;
+          case 'auth/invalid-email':
+            description = 'Please enter a valid email address.';
+            break;
+        }
+      }
+      toast({
+        variant: 'destructive',
+        title: 'Signup Failed',
+        description,
+      });
+    }
   }
 
   return (
@@ -71,28 +169,40 @@ export function SignupForm() {
         <div className="mx-auto my-4">
           <Logo />
         </div>
-        <CardTitle className="text-2xl font-bold font-headline">Create an Account</CardTitle>
-        <CardDescription>Enter your information to create an account</CardDescription>
+        <CardTitle className="text-2xl font-bold font-headline">
+          Create an Account
+        </CardTitle>
+        <CardDescription>
+          Enter your information to create an account
+        </CardDescription>
       </CardHeader>
       <form onSubmit={handleSubmit}>
         <CardContent className="grid gap-4">
           <div className="grid gap-2">
             <Label htmlFor="name">Name</Label>
-            <Input id="name" placeholder="Max Robinson" required />
+            <Input id="name" name="name" placeholder="Max Robinson" required />
           </div>
           <div className="grid gap-2">
             <Label htmlFor="email">Email</Label>
-            <Input id="email" type="email" placeholder="m@example.com" required />
+            <Input
+              id="email"
+              name="email"
+              type="email"
+              placeholder="m@example.com"
+              required
+            />
           </div>
           <div className="grid gap-2">
             <Label htmlFor="password">Password</Label>
-            <Input id="password" type="password" required />
+            <Input id="password" name="password" type="password" required />
           </div>
         </CardContent>
         <CardFooter className="flex flex-col gap-4">
-          <Button type="submit" className="w-full">Create Account</Button>
+          <Button type="submit" className="w-full">
+            Create Account
+          </Button>
           <div className="text-center text-sm">
-            Already have an account?{" "}
+            Already have an account?{' '}
             <Link href="/login" className="underline">
               Sign in
             </Link>

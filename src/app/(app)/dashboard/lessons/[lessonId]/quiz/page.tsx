@@ -1,9 +1,25 @@
-import { notFound } from 'next/navigation';
-import { lessons } from '@/lib/data';
+'use client';
+import { notFound, useParams } from 'next/navigation';
 import { QuizFlow } from '@/components/quiz-flow';
+import { useDoc, useFirestore, useMemoFirebase } from '@/firebase';
+import { doc } from 'firebase/firestore';
+import { Loader2 } from 'lucide-react';
 
-export default function QuizPage({ params }: { params: { lessonId: string } }) {
-  const lesson = lessons.find(l => l.id === params.lessonId);
+export default function QuizPage() {
+  const params = useParams();
+  const lessonId = Array.isArray(params.lessonId) ? params.lessonId[0] : params.lessonId;
+  const firestore = useFirestore();
+  
+  const lessonRef = useMemoFirebase(() => doc(firestore, 'lessons', lessonId), [firestore, lessonId]);
+  const { data: lesson, isLoading } = useDoc(lessonRef);
+
+  if (isLoading) {
+    return (
+      <div className="flex justify-center items-center h-full">
+        <Loader2 className="h-16 w-16 animate-spin" />
+      </div>
+    );
+  }
 
   if (!lesson) {
     notFound();
@@ -11,7 +27,7 @@ export default function QuizPage({ params }: { params: { lessonId: string } }) {
 
   return (
     <div className="flex justify-center items-start pt-8">
-      <QuizFlow lesson={lesson} />
+      <QuizFlow lesson={lesson as any} />
     </div>
   );
 }

@@ -1,16 +1,19 @@
+'use client';
 import Image from 'next/image';
 import Link from 'next/link';
-import { notFound } from 'next/navigation';
-import { lessons } from '@/lib/data';
+import { notFound, useParams } from 'next/navigation';
 import { PlaceHolderImages } from '@/lib/placeholder-images';
 import { Button } from '@/components/ui/button';
-import { ArrowRight } from 'lucide-react';
+import { ArrowRight, Loader2 } from 'lucide-react';
 import { Card, CardContent } from '@/components/ui/card';
 import { Separator } from '@/components/ui/separator';
+import { useDoc, useFirestore, useMemoFirebase } from '@/firebase';
+import { doc } from 'firebase/firestore';
 
 // This is a naive markdown parser for demonstration.
 // For a real app, use a library like 'react-markdown'.
 function SimpleMarkdown({ content }: { content: string }) {
+  if (!content) return null;
   const elements = content.trim().split('\n\n').map((block, blockIndex) => {
     const lines = block.split('\n');
     const firstLine = lines[0];
@@ -36,8 +39,24 @@ function SimpleMarkdown({ content }: { content: string }) {
   return <div className="prose prose-blue dark:prose-invert max-w-none">{elements}</div>
 }
 
-export default function LessonPage({ params }: { params: { lessonId: string } }) {
-  const lesson = lessons.find(l => l.id === params.lessonId);
+export default function LessonPage() {
+  const params = useParams();
+  const lessonId = Array.isArray(params.lessonId) ? params.lessonId[0] : params.lessonId;
+  const firestore = useFirestore();
+
+  // Note: This assumes lessons are stored in a top-level 'lessons' collection for direct lookup.
+  // If they are in a subcollection, the path needs to be adjusted e.g. doc(firestore, 'themes', themeId, 'lessons', lessonId)
+  // For this example, we'll assume a 'lessons' collection.
+  const lessonRef = useMemoFirebase(() => doc(firestore, 'lessons', lessonId), [firestore, lessonId]);
+  const { data: lesson, isLoading } = useDoc(lessonRef);
+  
+  if (isLoading) {
+    return (
+      <div className="flex justify-center items-center h-full">
+        <Loader2 className="h-16 w-16 animate-spin" />
+      </div>
+    );
+  }
 
   if (!lesson) {
     notFound();

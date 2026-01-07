@@ -1,15 +1,29 @@
+'use client';
 import Link from 'next/link';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
-import { lessons, themes } from '@/lib/data';
 import { Badge } from '@/components/ui/badge';
-import { Clock, Book } from 'lucide-react';
+import { Clock, Book, Loader2, ArrowLeft } from 'lucide-react';
 import { notFound } from 'next/navigation';
 import { Button } from '@/components/ui/button';
-import { ArrowLeft } from 'lucide-react';
+import { useCollection, useDoc, useFirestore, useMemoFirebase } from '@/firebase';
+import { collection, doc } from 'firebase/firestore';
 
 export default function ThemeLessonsPage({ params }: { params: { themeId: string } }) {
-  const theme = themes.find(t => t.id === params.themeId);
-  const themeLessons = lessons.filter(l => l.themeId === params.themeId);
+  const firestore = useFirestore();
+  
+  const themeRef = useMemoFirebase(() => doc(firestore, 'themes', params.themeId), [firestore, params.themeId]);
+  const { data: theme, isLoading: themeLoading } = useDoc(themeRef);
+
+  const lessonsQuery = useMemoFirebase(() => collection(firestore, 'themes', params.themeId, 'lessons'), [firestore, params.themeId]);
+  const { data: themeLessons, isLoading: lessonsLoading } = useCollection(lessonsQuery);
+
+  if (themeLoading || lessonsLoading) {
+    return (
+      <div className="flex justify-center items-center h-full">
+        <Loader2 className="h-16 w-16 animate-spin" />
+      </div>
+    );
+  }
 
   if (!theme) {
     notFound();
@@ -21,12 +35,12 @@ export default function ThemeLessonsPage({ params }: { params: { themeId: string
         <Button variant="ghost" asChild className="mb-4">
             <Link href="/dashboard"><ArrowLeft className="mr-2 h-4 w-4" />Back to Topics</Link>
         </Button>
-        <h1 className="text-3xl font-bold font-headline">{theme.title}</h1>
+        <h1 className="text-3xl font-bold font-headline">{theme.name}</h1>
         <p className="text-muted-foreground mt-2">{theme.description}</p>
       </div>
       <div className="grid gap-4">
-        {themeLessons.length > 0 ? (
-          themeLessons.map((lesson) => (
+        {themeLessons && themeLessons.length > 0 ? (
+          themeLessons.map((lesson: any) => (
             <Link href={`/dashboard/lessons/${lesson.id}`} key={lesson.id} className="block">
               <Card className="hover:border-primary transition-colors duration-300">
                 <CardHeader className="flex flex-row items-center justify-between space-y-0">
