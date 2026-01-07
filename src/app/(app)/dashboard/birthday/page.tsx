@@ -102,6 +102,9 @@ function SendSmsDialog({ member }: { member: Member }) {
 function BirthdayCard({ member, days, type }: { member: Member, days: number, type: 'today' | 'upcoming' | 'past' }) {
     const { age } = getNextBirthdayInfo(member.dateOfBirth || '');
     const birthDate = member.dateOfBirth ? new Date(member.dateOfBirth) : null;
+    const getInitials = (firstName?: string, lastName?: string) => {
+      return `${firstName?.[0] || ''}${lastName?.[0] || ''}`;
+    }
     
     let subtitle = '';
     if (type === 'today') {
@@ -116,8 +119,8 @@ function BirthdayCard({ member, days, type }: { member: Member, days: number, ty
         <Card className="w-full">
             <CardContent className="p-4 flex items-center gap-4">
                 <Avatar className="h-16 w-16">
-                    <AvatarImage src={member.profileImageUrl || `https://picsum.photos/seed/${member.id}/100/100`} />
-                    <AvatarFallback>{member.firstName?.[0]}{member.lastName?.[0]}</AvatarFallback>
+                    <AvatarImage src={member.profileImageUrl || `https://placehold.co/100x100/222C38/FFFFFF/png?text=${getInitials(member.firstName, member.lastName)}`} />
+                    <AvatarFallback>{getInitials(member.firstName, member.lastName)}</AvatarFallback>
                 </Avatar>
                 <div className="flex-grow">
                     <p className="font-bold text-lg">{member.firstName} {member.lastName}</p>

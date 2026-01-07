@@ -123,6 +123,9 @@ export default function MarkAttendancePage() {
 
   const presentCount = markedAttendance.size;
   const absentCount = sessionMembers.length - presentCount;
+  const getInitials = (firstName?: string, lastName?: string) => {
+    return `${firstName?.[0] || ''}${lastName?.[0] || ''}`;
+  }
 
   return (
     <div className="max-w-4xl mx-auto flex flex-col gap-6">
@@ -177,8 +180,8 @@ export default function MarkAttendancePage() {
                     <div key={member.id} className="flex items-center justify-between p-3 rounded-lg border hover:bg-accent transition-colors">
                         <div className="flex items-center gap-3">
                             <Avatar>
-                                <AvatarImage src={member.profileImageUrl || `https://picsum.photos/seed/${member.id}/40/40`} />
-                                <AvatarFallback>{member.firstName?.[0]}{member.lastName?.[0]}</AvatarFallback>
+                                <AvatarImage src={member.profileImageUrl || `https://placehold.co/40x40/222C38/FFFFFF/png?text=${getInitials(member.firstName, member.lastName)}`} />
+                                <AvatarFallback>{getInitials(member.firstName, member.lastName)}</AvatarFallback>
                             </Avatar>
                             <div>
                                 <p className="font-medium">{member.firstName} {member.lastName}</p>

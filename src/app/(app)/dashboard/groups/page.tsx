@@ -204,6 +204,9 @@ function ManageMembersDialog({ group, members, onMembersUpdated, children }: { g
     const DialogTitleComponent = isMobile ? DrawerTitle : DialogTitle;
     const DialogDescriptionComponent = isMobile ? DrawerDescription : DialogDescription;
     const DialogFooterComponent = isMobile ? DrawerFooter : DialogFooter;
+    const getInitials = (firstName?: string, lastName?: string) => {
+      return `${firstName?.[0] || ''}${lastName?.[0] || ''}`;
+    }
 
     return (
         <DialogComponent open={open} onOpenChange={setOpen}>
@@ -231,8 +234,8 @@ function ManageMembersDialog({ group, members, onMembersUpdated, children }: { g
                         <div key={member.id} className="flex items-center justify-between p-2 rounded-lg hover:bg-accent">
                             <div className="flex items-center gap-3">
                                 <Avatar className="h-8 w-8">
-                                     <AvatarImage src={member.profileImageUrl || `https://picsum.photos/seed/${member.id}/32/32`} />
-                                     <AvatarFallback>{member.firstName?.[0]}{member.lastName?.[0]}</AvatarFallback>
+                                     <AvatarImage src={member.profileImageUrl || `https://placehold.co/32x32/222C38/FFFFFF/png?text=${getInitials(member.firstName, member.lastName)}`} />
+                                     <AvatarFallback>{getInitials(member.firstName, member.lastName)}</AvatarFallback>
                                 </Avatar>
                                 <span>{member.firstName} {member.lastName}</span>
                             </div>

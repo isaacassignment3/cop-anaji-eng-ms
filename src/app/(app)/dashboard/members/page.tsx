@@ -524,6 +524,9 @@ function ViewMemberDialog({ open, onOpenChange, member, groups }: { open: boolea
     };
     
     const isMobile = useIsMobile();
+    const getInitials = (firstName?: string, lastName?: string) => {
+      return `${firstName?.[0] || ''}${lastName?.[0] || ''}`;
+    }
 
     const content = (
         <>
@@ -540,8 +543,8 @@ function ViewMemberDialog({ open, onOpenChange, member, groups }: { open: boolea
             <div className="max-h-[70vh] overflow-y-auto p-4">
                 <div className="flex flex-col items-center gap-4 py-4">
                     <Avatar className="h-24 w-24">
-                    <AvatarImage src={member.profileImageUrl || `https://picsum.photos/seed/${member.id}/100/100`} />
-                    <AvatarFallback>{member.firstName?.charAt(0)}{member.lastName?.charAt(0)}</AvatarFallback>
+                    <AvatarImage src={member.profileImageUrl || `https://placehold.co/100x100/222C38/FFFFFF/png?text=${getInitials(member.firstName, member.lastName)}`} />
+                    <AvatarFallback>{getInitials(member.firstName, member.lastName)}</AvatarFallback>
                     </Avatar>
                     <div className="text-center">
                     <h2 className="text-2xl font-bold">{member.firstName} {member.lastName}</h2>
@@ -683,17 +686,19 @@ function ViewMemberDialog({ open, onOpenChange, member, groups }: { open: boolea
   }
 
 function MemberCard({ member, getGroupNames, onEdit, onView, onDelete, onSendSms }: { member: Member, getGroupNames: (ids?: string[]) => string[], onEdit: () => void, onView: () => void, onDelete: () => void, onSendSms: () => void }) {
+    const getInitials = (firstName?: string, lastName?: string) => {
+      return `${firstName?.[0] || ''}${lastName?.[0] || ''}`;
+    }
     return (
         <Card>
             <CardContent className="p-4 flex gap-4">
                  <Avatar>
                     <AvatarImage
-                    src={member.profileImageUrl || `https://picsum.photos/seed/${member.id}/40/40`}
+                    src={member.profileImageUrl || `https://placehold.co/40x40/222C38/FFFFFF/png?text=${getInitials(member.firstName, member.lastName)}`}
                     alt={`${member.firstName} ${member.lastName}`}
                     />
                     <AvatarFallback>
-                    {member.firstName?.charAt(0)}
-                    {member.lastName?.charAt(0)}
+                    {getInitials(member.firstName, member.lastName)}
                     </AvatarFallback>
                 </Avatar>
                 <div className="flex-grow">
@@ -767,6 +772,10 @@ export default function MembersPage() {
   
   const handleEdit = (member: Member) => {
     setEditingMember(member);
+  }
+
+  const getInitials = (firstName?: string, lastName?: string) => {
+    return `${firstName?.[0] || ''}${lastName?.[0] || ''}`;
   }
 
   return (
@@ -875,12 +884,11 @@ export default function MembersPage() {
                                     <div className="flex items-center gap-3">
                                     <Avatar>
                                         <AvatarImage
-                                        src={member.profileImageUrl || `https://picsum.photos/seed/${member.id}/40/40`}
+                                        src={member.profileImageUrl || `https://placehold.co/40x40/222C38/FFFFFF/png?text=${getInitials(member.firstName, member.lastName)}`}
                                         alt={`${member.firstName} ${member.lastName}`}
                                         />
                                         <AvatarFallback>
-                                        {member.firstName?.charAt(0)}
-                                        {member.lastName?.charAt(0)}
+                                        {getInitials(member.firstName, member.lastName)}
                                         </AvatarFallback>
                                     </Avatar>
                                     <span className="font-medium">{`${member.firstName || ''} ${member.lastName || ''}`}</span>
