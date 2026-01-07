@@ -1,5 +1,5 @@
 'use client';
-import { Home, Users, Contact, CalendarIcon, Smile, FileText, Pencil, History, Settings2, LogOut, PanelLeft, Church } from "lucide-react";
+import { Home, Users, Contact, CalendarIcon, Smile, FileText, Pencil, History, Settings2, LogOut, PanelLeft, Church, Loader2 } from "lucide-react";
 import Link from "next/link";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import {
@@ -48,7 +48,7 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
 
   const handleLogout = () => {
     auth.signOut();
-    router.push('/');
+    router.push('/login');
   };
 
   const userInitial = user?.displayName?.charAt(0).toUpperCase() || user?.email?.charAt(0).toUpperCase() || 'A';
@@ -64,6 +64,20 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
     { href: "/dashboard/history", icon: <History />, label: "History" },
     { href: "/dashboard/settings", icon: <Settings2 />, label: "Settings" },
   ];
+
+  if (isUserLoading) {
+    return (
+      <div className="flex h-screen items-center justify-center">
+        <Loader2 className="h-16 w-16 animate-spin" />
+      </div>
+    );
+  }
+
+  if (!user) {
+    router.push('/login');
+    return null; // or a loading spinner
+  }
+
 
   return (
     <SidebarProvider>
