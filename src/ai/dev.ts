@@ -1,1 +1,6 @@
-// Flows will be imported for their side effects in this file.
+import { config } from 'dotenv';
+config();
+
+import '@/ai/flows/provide-personalized-feedback.ts';
+import '@/ai/flows/generate-quiz-questions.ts';
+import '@/ai/flows/summarize-lesson-content.ts';

@@ -1,3 +1,34 @@
 {
-  "placeholderImages": []
+  "placeholderImages": [
+    {
+      "id": "hero",
+      "description": "A student learning with a laptop in a bright, modern setting.",
+      "imageUrl": "https://images.unsplash.com/photo-1448932223592-d1fc686e76ea?crop=entropy&cs=tinysrgb&fit=max&fm=jpg&ixid=M3w3NDE5ODJ8MHwxfHNlYXJjaHwxMHx8c3R1ZGVudCUyMGxhcHRvcHxlbnwwfHx8fDE3Njc2MzA5Njd8MA&ixlib=rb-4.1.0&q=80&w=1080",
+      "imageHint": "student laptop"
+    },
+    {
+      "id": "theme-math",
+      "description": "Abstract mathematical concepts illustrated on a blackboard.",
+      "imageUrl": "https://images.unsplash.com/photo-1747654804155-ffd62d5dfb51?crop=entropy&cs=tinysrgb&fit=max&fm=jpg&ixid=M3w3NDE5ODJ8MHwxfHNlYXJjaHwzfHxtYXRoZW1hdGljcyUyMGFic3RyYWN0fGVufDB8fHx8MTc2Nzc0NjgzNHww&ixlib=rb-4.1.0&q=80&w=1080",
+      "imageHint": "mathematics abstract"
+    },
+    {
+      "id": "theme-science",
+      "description": "A chemistry set with colorful liquids in beakers.",
+      "imageUrl": "https://images.unsplash.com/photo-1694230155228-cdde50083573?crop=entropy&cs=tinysrgb&fit=max&fm=jpg&ixid=M3w3NDE5ODJ8MHwxfHNlYXJjaHwyfHxzY2llbmNlJTIwY2hlbWlzdHJ5fGVufDB8fHx8MTc2NzcyMjk3MHww&ixlib=rb-4.1.0&q=80&w=1080",
+      "imageHint": "science chemistry"
+    },
+    {
+      "id": "theme-history",
+      "description": "Ancient scrolls and artifacts on a wooden table.",
+      "imageUrl": "https://images.unsplash.com/photo-1733602502096-280eef450125?crop=entropy&cs=tinysrgb&fit=max&fm=jpg&ixid=M3w3NDE5ODJ8MHwxfHNlYXJjaHw0fHxoaXN0b3J5JTIwYW5jaWVudHxlbnwwfHx8fDE3Njc3NDY4MzR8MA&ixlib=rb-4.1.0&q=80&w=1080",
+      "imageHint": "history ancient"
+    },
+    {
+      "id": "lesson-algebra",
+      "description": "A blackboard filled with algebraic equations and graphs.",
+      "imageUrl": "https://images.unsplash.com/photo-1758685848270-16e64139fe0c?crop=entropy&cs=tinysrgb&fit=max&fm=jpg&ixid=M3w3NDE5ODJ8MHwxfHNlYXJjaHwxMHx8YWxnZWJyYSUyMGJsYWNrYm9hcmR8ZW58MHx8fHwxNzY3NzQ2ODM1fDA&ixlib=rb-4.1.0&q=80&w=1080",
+      "imageHint": "algebra blackboard"
+    }
+  ]
 }
