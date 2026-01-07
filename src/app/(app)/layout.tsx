@@ -25,6 +25,7 @@ import {
 import { useAuth, useUser } from "@/firebase";
 import { usePathname, useRouter } from "next/navigation";
 import { Button } from "@/components/ui/button";
+import { useEffect } from "react";
 
 function Logo() {
   return (
@@ -46,6 +47,12 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
   const router = useRouter();
   const pathname = usePathname();
 
+  useEffect(() => {
+    if (!isUserLoading && !user) {
+      router.push('/login');
+    }
+  }, [isUserLoading, user, router]);
+
   const handleLogout = () => {
     auth.signOut();
     router.push('/login');
@@ -65,19 +72,13 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
     { href: "/dashboard/settings", icon: <Settings2 />, label: "Settings" },
   ];
 
-  if (isUserLoading) {
+  if (isUserLoading || !user) {
     return (
       <div className="flex h-screen items-center justify-center">
         <Loader2 className="h-16 w-16 animate-spin" />
       </div>
     );
   }
-
-  if (!user) {
-    router.push('/login');
-    return null; // or a loading spinner
-  }
-
 
   return (
     <SidebarProvider>
