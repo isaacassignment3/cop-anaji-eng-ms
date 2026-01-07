@@ -15,14 +15,17 @@
           "description": "Email address of the user.",
           "format": "email"
         },
-        "username": {
+        "firstName": {
           "type": "string",
-          "description": "Username of the user."
+          "description": "First name of the user."
         },
-        "registrationDate": {
+        "lastName": {
           "type": "string",
-          "description": "Date and time the user registered.",
-          "format": "date-time"
+          "description": "Last name of the user."
+        },
+        "profileImageUrl": {
+          "type": "string",
+          "description": "URL for the user's profile image."
         },
         "phone": {
           "type": "string",
@@ -56,13 +59,40 @@
           "items": {
             "type": "string"
           }
+        },
+        "location": {
+          "type": "string",
+          "description": "GPS address or general location of the user."
+        },
+        "occupation": {
+          "type": "string",
+          "description": "The user's occupation."
+        },
+        "dateOfBirth": {
+          "type": "string",
+          "description": "The user's date of birth.",
+          "format": "date"
+        },
+        "emergencyContact": {
+          "type": "object",
+          "properties": {
+            "fullName": {
+              "type": "string"
+            },
+            "relationship": {
+              "type": "string"
+            },
+            "phone": {
+              "type": "string"
+            }
+          }
         }
       },
       "required": [
         "id",
         "email",
-        "username",
-        "registrationDate"
+        "firstName",
+        "lastName"
       ]
     },
     "Lesson": {
@@ -418,3 +448,4 @@
     "reasoning": "The Firestore structure is designed to optimize for security, scalability, and ease of querying, while adhering to the principle of Authorization Independence. Path-based ownership is used where applicable to simplify security rules. Denormalization is used to avoid `get()` calls in security rules.\n\n*   **/users/{userId}**: Stores user profiles.  Authorization: Only the user can read/write their own profile.\n*   **/themes/{themeId}**: Stores themes.  Authorization: Publicly readable.  Write access may be restricted to admins (roles to be implemented later, for now, no write).\n*   **/themes/{themeId}/lessons/{lessonId}**: Stores lessons associated with a theme. Includes denormalized `themeId` for authorization independence. Authorization: Publicly readable.  Write access may be restricted to admins.\n*   **/lessons/{lessonId}/quizzes/{quizId}**: Stores quizzes associated with a lesson. Includes denormalized `lessonId` for authorization independence. Authorization: Publicly readable.  Write access may be restricted to admins.\n*   **/quizzes/{quizId}/questions/{questionId}**: Stores questions associated with a quiz. Includes denormalized `quizId` for authorization independence. Authorization: Publicly readable.  Write access may be restricted to admins.\n*   **/users/{userId}/progress/{progressId}**: Stores user progress. Authorization: Only the user can read/write their own progress.\n*   **/groups/{groupId}**: Stores groups. All authenticated users can read. Writes are currently restricted, but could be opened to specific roles later."
   }
 }
+    

@@ -23,7 +23,7 @@ import { useState } from 'react';
 import { useToast } from '@/hooks/use-toast';
 import { FirebaseError } from 'firebase/app';
 import { setDocumentNonBlocking } from '@/firebase/non-blocking-updates';
-import { doc } from 'firebase/firestore';
+import { doc, serverTimestamp } from 'firebase/firestore';
 import { updateProfile } from 'firebase/auth';
 
 export function LoginForm() {
@@ -118,7 +118,8 @@ export function SignupForm() {
   async function handleSubmit(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
     const formData = new FormData(event.currentTarget);
-    const name = formData.get('name') as string;
+    const firstName = formData.get('firstName') as string;
+    const lastName = formData.get('lastName') as string;
     const email = formData.get('email') as string;
     const password = formData.get('password') as string;
 
@@ -126,14 +127,17 @@ export function SignupForm() {
       const userCredential = await initiateEmailSignUp(auth, email, password);
 
       if (auth.currentUser) {
-        await updateProfile(auth.currentUser, { displayName: name });
+        const displayName = `${firstName} ${lastName}`;
+        await updateProfile(auth.currentUser, { displayName });
 
         const userRef = doc(firestore, 'users', auth.currentUser.uid);
         const userData = {
           id: auth.currentUser.uid,
           email: auth.currentUser.email,
-          username: name,
-          registrationDate: new Date().toISOString(),
+          firstName: firstName,
+          lastName: lastName,
+          dateJoined: serverTimestamp(),
+          status: 'active'
         };
         setDocumentNonBlocking(userRef, userData, { merge: true });
       }
@@ -178,9 +182,15 @@ export function SignupForm() {
       </CardHeader>
       <form onSubmit={handleSubmit}>
         <CardContent className="grid gap-4">
-          <div className="grid gap-2">
-            <Label htmlFor="name">Name</Label>
-            <Input id="name" name="name" placeholder="Max Robinson" required />
+          <div className="grid grid-cols-2 gap-4">
+            <div className="grid gap-2">
+              <Label htmlFor="firstName">First Name</Label>
+              <Input id="firstName" name="firstName" placeholder="Max" required />
+            </div>
+             <div className="grid gap-2">
+              <Label htmlFor="lastName">Last Name</Label>
+              <Input id="lastName" name="lastName" placeholder="Robinson" required />
+            </div>
           </div>
           <div className="grid gap-2">
             <Label htmlFor="email">Email</Label>
@@ -212,3 +222,5 @@ export function SignupForm() {
     </Card>
   );
 }
+
+    

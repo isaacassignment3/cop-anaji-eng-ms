@@ -59,8 +59,21 @@ service cloud.firestore {
      * matches the document ID, ensuring relational consistency.
      */
     function isValidUserProfileData(userId) {
-      return request.resource.data.id == userId;
+      let data = request.resource.data;
+      return data.id == userId
+          && data.firstName is string && data.firstName.size() > 0
+          && data.lastName is string && data.lastName.size() > 0
+          && data.email is string
+          && (!('profileImageUrl' in data) || data.profileImageUrl is string)
+          && (!('phone' in data) || data.phone is string)
+          && (!('status' in data) || data.status in ['active', 'inactive'])
+          && (!('gender' in data) || data.gender in ['male', 'female', 'other'])
+          && (!('location' in data) || data.location is string)
+          && (!('occupation' in data) || data.occupation is string)
+          && (!('dateOfBirth' in data) || data.dateOfBirth.matches('^\\d{4}-\\d{2}-\\d{2}$'))
+          && (!('emergencyContact' in data) || ('fullName' in data.emergencyContact && data.emergencyContact.fullName is string));
     }
+
 
     /**
      * On update, ensures the user profile's internal 'id' field is immutable.
@@ -96,7 +109,7 @@ service cloud.firestore {
      * @principle Allow any authenticated user to manage members.
      */
     match /users/{userId} {
-      allow read, write: if isUser();
+      allow read, list, write: if isUser();
 
       /**
        * @description Manages progress records for a specific user.
@@ -227,3 +240,5 @@ service cloud.firestore {
     }
   }
 }
+
+    
