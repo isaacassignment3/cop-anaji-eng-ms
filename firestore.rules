@@ -113,6 +113,23 @@ service cloud.firestore {
         allow delete: if isExistingOwner(userId);
       }
     }
+    
+    // --------------------------------------------------------------------------------
+    // Group Data Rules (/groups)
+    // --------------------------------------------------------------------------------
+    
+    /**
+     * @description Manages groups within the church.
+     * @path /groups/{groupId}
+     * @allow (get, list) Any authenticated user can read groups.
+     * @allow (create, update, delete) Any authenticated user can manage groups for now.
+     * @principle Allows for group discovery and management by all authenticated users.
+     */
+    match /groups/{groupId} {
+      allow get, list: if isSignedIn();
+      allow create, update, delete: if isSignedIn();
+    }
+
 
     // --------------------------------------------------------------------------------
     // Public Content Rules (/themes, /lessons, /quizzes, /questions)

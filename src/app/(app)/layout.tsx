@@ -23,7 +23,7 @@ import {
   SidebarInset,
 } from "@/components/ui/sidebar";
 import { useAuth, useUser } from "@/firebase";
-import { useRouter } from "next/navigation";
+import { usePathname, useRouter } from "next/navigation";
 import { Button } from "@/components/ui/button";
 
 function Logo() {
@@ -44,6 +44,7 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
   const { user, isUserLoading } = useUser();
   const auth = useAuth();
   const router = useRouter();
+  const pathname = usePathname();
 
   const handleLogout = () => {
     auth.signOut();
@@ -51,6 +52,18 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
   };
 
   const userInitial = user?.displayName?.charAt(0).toUpperCase() || user?.email?.charAt(0).toUpperCase() || 'A';
+  
+  const navItems = [
+    { href: "/dashboard", icon: <Home />, label: "Dashboard" },
+    { href: "/dashboard/groups", icon: <Users />, label: "Groups" },
+    { href: "/dashboard/members", icon: <Contact />, label: "Members" },
+    { href: "/dashboard/attendance", icon: <CalendarIcon />, label: "Attendance" },
+    { href: "/dashboard/birthday", icon: <Smile />, label: "Birthday" },
+    { href: "/dashboard/templates", icon: <FileText />, label: "Templates" },
+    { href: "/dashboard/compose", icon: <Pencil />, label: "Compose" },
+    { href: "/dashboard/history", icon: <History />, label: "History" },
+    { href: "/dashboard/settings", icon: <Settings2 />, label: "Settings" },
+  ];
 
   return (
     <SidebarProvider>
@@ -62,78 +75,16 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
         </SidebarHeader>
         <SidebarContent>
           <SidebarMenu>
-            <SidebarMenuItem>
-              <SidebarMenuButton asChild isActive={true}>
-                <Link href="/dashboard">
-                  <Home />
-                  Dashboard
-                </Link>
-              </SidebarMenuButton>
-            </SidebarMenuItem>
-            <SidebarMenuItem>
-              <SidebarMenuButton asChild>
-                <Link href="/dashboard/groups">
-                  <Users />
-                  Groups
-                </Link>
-              </SidebarMenuButton>
-            </SidebarMenuItem>
-            <SidebarMenuItem>
-               <SidebarMenuButton asChild>
-                <Link href="/dashboard/members">
-                  <Contact />
-                  Members
-                </Link>
-              </SidebarMenuButton>
-            </SidebarMenuItem>
-            <SidebarMenuItem>
-               <SidebarMenuButton asChild>
-                <Link href="/dashboard/attendance">
-                  <CalendarIcon />
-                  Attendance
-                </Link>
-              </SidebarMenuButton>
-            </SidebarMenuItem>
-            <SidebarMenuItem>
-               <SidebarMenuButton asChild>
-                <Link href="/dashboard/birthday">
-                  <Smile />
-                  Birthday
-                </Link>
-              </SidebarMenuButton>
-            </SidebarMenuItem>
-            <SidebarMenuItem>
-               <SidebarMenuButton asChild>
-                <Link href="/dashboard/templates">
-                  <FileText />
-                  Templates
-                </Link>
-              </SidebarMenuButton>
-            </SidebarMenuItem>
-            <SidebarMenuItem>
-               <SidebarMenuButton asChild>
-                <Link href="/dashboard/compose">
-                  <Pencil />
-                  Compose
-                </Link>
-              </SidebarMenuButton>
-            </SidebarMenuItem>
-            <SidebarMenuItem>
-               <SidebarMenuButton asChild>
-                <Link href="/dashboard/history">
-                  <History />
-                  History
-                </Link>
-              </SidebarMenuButton>
-            </SidebarMenuItem>
-            <SidebarMenuItem>
-               <SidebarMenuButton asChild>
-                <Link href="/dashboard/settings">
-                  <Settings2 />
-                  Settings
-                </Link>
-              </SidebarMenuButton>
-            </SidebarMenuItem>
+            {navItems.map((item) => (
+              <SidebarMenuItem key={item.href}>
+                <SidebarMenuButton asChild isActive={pathname === item.href}>
+                  <Link href={item.href}>
+                    {item.icon}
+                    {item.label}
+                  </Link>
+                </SidebarMenuButton>
+              </SidebarMenuItem>
+            ))}
           </SidebarMenu>
         </SidebarContent>
         <SidebarFooter>

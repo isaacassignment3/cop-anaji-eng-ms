@@ -205,6 +205,44 @@
         "lastAccessed",
         "completed"
       ]
+    },
+    "Group": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "title": "Group",
+      "type": "object",
+      "description": "Represents a group or ministry within the church.",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Unique identifier for the group."
+        },
+        "name": {
+          "type": "string",
+          "description": "Name of the group (e.g., 'Youth Ministry', 'Choir')."
+        },
+        "description": {
+          "type": "string",
+          "description": "A brief description of the group."
+        },
+        "createdAt": {
+          "type": "string",
+          "description": "Date and time the group was created.",
+          "format": "date-time"
+        },
+        "memberIds": {
+          "type": "array",
+          "description": "Array of user IDs who are members of this group.",
+          "items": {
+            "type": "string"
+          }
+        }
+      },
+      "required": [
+        "id",
+        "name",
+        "description",
+        "createdAt"
+      ]
     }
   },
   "auth": {
@@ -326,8 +364,24 @@
             }
           ]
         }
+      },
+      {
+        "path": "/groups/{groupId}",
+        "definition": {
+          "entityName": "Group",
+          "schema": {
+            "$ref": "#/backend/entities/Group"
+          },
+          "description": "Stores groups. All authenticated users can read. Write access may be restricted to admins in the future.",
+          "params": [
+            {
+              "name": "groupId",
+              "description": "The unique identifier for the group."
+            }
+          ]
+        }
       }
     ],
-    "reasoning": "The Firestore structure is designed to optimize for security, scalability, and ease of querying, while adhering to the principle of Authorization Independence. Path-based ownership is used where applicable to simplify security rules. Denormalization is used to avoid `get()` calls in security rules.\n\n*   **/users/{userId}**: Stores user profiles.  Authorization: Only the user can read/write their own profile.\n*   **/themes/{themeId}**: Stores themes.  Authorization: Publicly readable.  Write access may be restricted to admins (roles to be implemented later, for now, no write).\n*   **/themes/{themeId}/lessons/{lessonId}**: Stores lessons associated with a theme. Includes denormalized `themeId` for authorization independence. Authorization: Publicly readable.  Write access may be restricted to admins.\n*   **/lessons/{lessonId}/quizzes/{quizId}**: Stores quizzes associated with a lesson. Includes denormalized `lessonId` for authorization independence. Authorization: Publicly readable.  Write access may be restricted to admins.\n*   **/quizzes/{quizId}/questions/{questionId}**: Stores questions associated with a quiz. Includes denormalized `quizId` for authorization independence. Authorization: Publicly readable.  Write access may be restricted to admins.\n*   **/users/{userId}/progress/{progressId}**: Stores user progress. Authorization: Only the user can read/write their own progress.\n\nThis structure facilitates simple, robust, and easily debuggable security rules by:\n\n*   **Authorization Independence:**  Each document contains the necessary information to determine access, eliminating the need for `get()` calls in security rules. For example, Lessons include the `themeId`, quizzes includes `lessonId` and questions includes `quizId`\n*   **Clarity of Intent:** The structure clearly defines ownership and relationships.\n*   **QAPs (Rules are not Filters):** The data segregation ensures that list operations can be securely performed without filtering based on document content.  Public data (themes, lessons, quizzes, questions) is stored separately from private data (user profiles, user progress)."
+    "reasoning": "The Firestore structure is designed to optimize for security, scalability, and ease of querying, while adhering to the principle of Authorization Independence. Path-based ownership is used where applicable to simplify security rules. Denormalization is used to avoid `get()` calls in security rules.\n\n*   **/users/{userId}**: Stores user profiles.  Authorization: Only the user can read/write their own profile.\n*   **/themes/{themeId}**: Stores themes.  Authorization: Publicly readable.  Write access may be restricted to admins (roles to be implemented later, for now, no write).\n*   **/themes/{themeId}/lessons/{lessonId}**: Stores lessons associated with a theme. Includes denormalized `themeId` for authorization independence. Authorization: Publicly readable.  Write access may be restricted to admins.\n*   **/lessons/{lessonId}/quizzes/{quizId}**: Stores quizzes associated with a lesson. Includes denormalized `lessonId` for authorization independence. Authorization: Publicly readable.  Write access may be restricted to admins.\n*   **/quizzes/{quizId}/questions/{questionId}**: Stores questions associated with a quiz. Includes denormalized `quizId` for authorization independence. Authorization: Publicly readable.  Write access may be restricted to admins.\n*   **/users/{userId}/progress/{progressId}**: Stores user progress. Authorization: Only the user can read/write their own progress.\n*   **/groups/{groupId}**: Stores groups. All authenticated users can read. Writes are currently restricted, but could be opened to specific roles later."
   }
 }
