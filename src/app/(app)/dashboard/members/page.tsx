@@ -255,9 +255,8 @@ function MemberForm({
   const years = Array.from({ length: 100 }, (_, i) => currentYear - i);
 
   return (
-    <form onSubmit={handleSubmit}>
-      <div className="p-4 overflow-y-auto">
-        <DrawerHeader className="text-left sm:text-center p-0 mb-4">
+    <form onSubmit={handleSubmit} className="flex flex-col h-full">
+        <DrawerHeader className="text-left sm:text-center p-4 border-b">
           <DrawerTitle>{member ? 'Edit Member' : 'Add New Member'}</DrawerTitle>
           <DrawerDescription>
             {member
@@ -265,6 +264,7 @@ function MemberForm({
               : 'Enter the details for the new member.'}
           </DrawerDescription>
         </DrawerHeader>
+      <div className="p-4 overflow-y-auto flex-grow">
         <div className="grid gap-6">
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
             <div className="space-y-2">
