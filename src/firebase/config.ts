@@ -1,8 +1,9 @@
 export const firebaseConfig = {
-  "projectId": "anaji-eng-ms",
-  "appId": "1:77026349454:web:8d9140e2daa48fd4d514df",
-  "apiKey": "AIzaSyDVvN2UtlOb0P4wMpl1zaHQCksPog9hHgA",
-  "authDomain": "anaji-eng-ms.firebaseapp.com",
-  "measurementId": "",
-  "messagingSenderId": "77026349454"
+  apiKey: "AIzaSyCKLFWxXThW7tIGhHQLVYLko9U-Eb8tyO8",
+  authDomain: "anaji-eng-ms.firebaseapp.com",
+  projectId: "anaji-eng-ms",
+  storageBucket: "anaji-eng-ms.appspot.com",
+  messagingSenderId: "467298488878",
+  appId: "1:467298488878:web:2812e3c4016dc8665c45bf",
+  measurementId: "G-7XKJ6HZ3RM"
 };
