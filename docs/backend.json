@@ -23,6 +23,39 @@
           "type": "string",
           "description": "Date and time the user registered.",
           "format": "date-time"
+        },
+        "phone": {
+          "type": "string",
+          "description": "Phone number of the user."
+        },
+        "status": {
+          "type": "string",
+          "description": "The status of the member.",
+          "enum": [
+            "active",
+            "inactive"
+          ]
+        },
+        "gender": {
+          "type": "string",
+          "description": "The gender of the member.",
+          "enum": [
+            "male",
+            "female",
+            "other"
+          ]
+        },
+        "dateJoined": {
+          "type": "string",
+          "description": "The date the member joined.",
+          "format": "date-time"
+        },
+        "groupIds": {
+          "type": "array",
+          "description": "Array of group IDs the user belongs to.",
+          "items": {
+            "type": "string"
+          }
         }
       },
       "required": [

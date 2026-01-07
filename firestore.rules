@@ -46,6 +46,13 @@ service cloud.firestore {
     function isExistingOwner(userId) {
       return isOwner(userId) && resource != null;
     }
+    
+    /**
+     * Allows any authenticated user.
+     */
+     function isUser() {
+        return request.auth != null;
+     }
 
     /**
      * On create, validates that the user profile's internal 'id' field
@@ -85,18 +92,11 @@ service cloud.firestore {
     /**
      * @description Manages user profile documents.
      * @path /users/{userId}
-     * @allow (create) A new user can create their own profile document. `auth.uid` must match `{userId}`.
-     * @allow (get, update, delete) An authenticated user can read, update, or delete their own profile.
-     * @deny (list) No one can list all users in the database.
-     * @deny (get, update, delete) A user cannot access another user's profile.
-     * @principle Restricts access to a user's own data tree and prevents user enumeration.
+     * @allow (get, list, create, update, delete) Any authenticated user can manage members for now.
+     * @principle Allow any authenticated user to manage members.
      */
     match /users/{userId} {
-      allow get: if isOwner(userId);
-      allow list: if false;
-      allow create: if isOwner(userId) && isValidUserProfileData(userId);
-      allow update: if isExistingOwner(userId) && isImmutableUserId();
-      allow delete: if isExistingOwner(userId);
+      allow read, write: if isUser();
 
       /**
        * @description Manages progress records for a specific user.
