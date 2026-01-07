@@ -744,6 +744,8 @@ function MemberCard({ member, getGroupNames, onEdit, onView, onDelete, onSendSms
 
 export default function MembersPage() {
   const [search, setSearch] = useState('');
+  const [genderFilter, setGenderFilter] = useState('all');
+  const [groupFilter, setGroupFilter] = useState('all');
   const firestore = useFirestore();
 
   const membersQuery = useMemoFirebase(
@@ -764,12 +766,13 @@ export default function MembersPage() {
   const [smsMember, setSmsMember] = useState<Member | null>(null);
 
   const filteredMembers = useMemo(() => {
-    return (
-      members?.filter((member) =>
-        `${member.firstName} ${member.lastName}`.toLowerCase().includes(search.toLowerCase())
-      ) || []
-    );
-  }, [members, search]);
+    return members?.filter(member => {
+      const nameMatch = `${member.firstName} ${member.lastName}`.toLowerCase().includes(search.toLowerCase());
+      const genderMatch = genderFilter === 'all' || member.gender === genderFilter;
+      const groupMatch = groupFilter === 'all' || member.groupIds?.includes(groupFilter);
+      return nameMatch && genderMatch && groupMatch;
+    }) || [];
+  }, [members, search, genderFilter, groupFilter]);
 
   const getGroupNames = (groupIds?: string[]) => {
     if (!groupIds || !groups) return [];
@@ -852,7 +855,7 @@ export default function MembersPage() {
               />
             </div>
             <div className="flex flex-wrap items-center gap-2">
-              <Select>
+              <Select value={genderFilter} onValueChange={setGenderFilter}>
                 <SelectTrigger className="w-full sm:w-auto">
                   <SelectValue placeholder="All Genders" />
                 </SelectTrigger>
@@ -862,7 +865,7 @@ export default function MembersPage() {
                   <SelectItem value="female">Female</SelectItem>
                 </SelectContent>
               </Select>
-              <Select>
+              <Select value={groupFilter} onValueChange={setGroupFilter}>
                 <SelectTrigger className="w-full sm:w-auto">
                   <SelectValue placeholder="All Groups" />
                 </SelectTrigger>
