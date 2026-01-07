@@ -258,17 +258,14 @@ function MemberForm({
 
   return (
     <form onSubmit={handleSubmit} className="flex flex-col h-full">
-      <div className="p-4 border-b shrink-0">
-        <DialogHeader className="text-left sm:text-center">
+        <DialogHeader className="p-4 border-b shrink-0">
           <DialogTitle>{member ? 'Edit Member' : 'Add New Member'}</DialogTitle>
           <DialogDescription>
             {member ? 'Update the details for this member.' : 'Enter the details for the new member.'}
           </DialogDescription>
         </DialogHeader>
-      </div>
       <ScrollArea className="flex-1 min-h-0">
-        <div className="p-4">
-          <div className="grid gap-6">
+        <div className="p-4 grid gap-6">
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
               <div className="space-y-2">
                 <Label htmlFor="firstName">First Name</Label>
@@ -282,7 +279,7 @@ function MemberForm({
             
             <div className="space-y-2">
               <Label htmlFor="profileImageUrl">Profile Image URL</Label>
-              <Input id="profileImageUrl" value={formData.profileImageUrl} onChange={handleChange} placeholder="https://example.com/image.png"/>
+              <Input id="profileImageUrl" value={formData.profileImageUrl} onChange={handleChange} placeholder="https://placehold.co/100x100"/>
             </div>
 
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
@@ -408,16 +405,13 @@ function MemberForm({
               </Select>
             </div>
           </div>
-        </div>
       </ScrollArea>
-      <div className="p-4 border-t shrink-0">
-        <DialogFooter>
+      <DialogFooter className="p-4 border-t shrink-0">
           <Button variant="outline" onClick={onClose}>Cancel</Button>
           <Button type="submit" disabled={isSubmitting}>
             {isSubmitting ? <Loader2 className="animate-spin" /> : 'Save Member'}
           </Button>
         </DialogFooter>
-      </div>
     </form>
   )
 }
@@ -441,10 +435,24 @@ function MemberFormDialog({
     onSave();
     setOpen(false);
   }
+  
+  useEffect(() => {
+    if(member && trigger === null) {
+      setOpen(true);
+    }
+  }, [member, trigger])
+
+  const handleOpenChange = (isOpen: boolean) => {
+    setOpen(isOpen);
+    if (!isOpen && member && trigger === null) {
+        onSave(); // This is a bit of a hack to reset the editingMember state in parent
+    }
+  };
+
 
   if (isMobile) {
     return (
-      <Drawer open={open} onOpenChange={setOpen}>
+      <Drawer open={open} onOpenChange={handleOpenChange}>
         <DrawerTrigger asChild>{trigger}</DrawerTrigger>
         <DrawerContent className="max-h-[90vh] flex flex-col">
           <MemberForm member={member} groups={groups} onSave={handleSave} onClose={() => setOpen(false)} />
@@ -454,7 +462,7 @@ function MemberFormDialog({
   }
 
   return (
-    <Dialog open={open} onOpenChange={setOpen}>
+    <Dialog open={open} onOpenChange={handleOpenChange}>
       <DialogTrigger asChild>{trigger}</DialogTrigger>
       <DialogContent className="max-w-3xl p-0 max-h-[90vh] flex flex-col">
          <MemberForm member={member} groups={groups} onSave={handleSave} onClose={() => setOpen(false)} />
@@ -615,16 +623,21 @@ function ViewMemberDialog({ open, onOpenChange, member, groups }: { open: boolea
     );
   }
 
-  function SendSmsDialog({ member, children }: { member: Member, children: React.ReactNode }) {
-    const [message, setMessage] = useState(`Hi ${member.firstName}, `);
+  function SendSmsDialog({ member, children, open, onOpenChange }: { member: Member | null, children: React.ReactNode, open: boolean, onOpenChange: (open: boolean) => void }) {
+    const [message, setMessage] = useState('');
     const [isSubmitting, setIsSubmitting] = useState(false);
     const firestore = useFirestore();
     const { user } = useUser();
     const { toast } = useToast();
-    const [open, setOpen] = useState(false);
+    
+    useEffect(() => {
+        if(member) {
+            setMessage(`Hi ${member.firstName}, `);
+        }
+    }, [member]);
   
     const handleSendSms = async () => {
-      if (!message || !member.phone || !user) {
+      if (!message || !member?.phone || !user) {
         toast({ variant: 'destructive', title: 'Missing Information', description: 'Message is empty or member has no phone number.' });
         return;
       }
@@ -642,7 +655,7 @@ function ViewMemberDialog({ open, onOpenChange, member, groups }: { open: boolea
         });
   
         toast({ title: 'SMS Sent!', description: `Message sent to ${member.firstName}.` });
-        setOpen(false);
+        onOpenChange(false);
       } catch (error) {
         toast({ variant: 'destructive', title: 'Error', description: 'Failed to send SMS.' });
         console.error(error);
@@ -650,9 +663,11 @@ function ViewMemberDialog({ open, onOpenChange, member, groups }: { open: boolea
         setIsSubmitting(false);
       }
     };
+    
+    if (!member) return null;
   
     return (
-      <Dialog open={open} onOpenChange={setOpen}>
+      <Dialog open={open} onOpenChange={onOpenChange}>
         <DialogTrigger asChild>
           {children}
         </DialogTrigger>
@@ -674,7 +689,7 @@ function ViewMemberDialog({ open, onOpenChange, member, groups }: { open: boolea
             />
           </div>
           <DialogFooter>
-            <Button variant="outline" onClick={() => setOpen(false)}>Cancel</Button>
+            <Button variant="outline" onClick={() => onOpenChange(false)}>Cancel</Button>
             <Button onClick={handleSendSms} disabled={isSubmitting}>
               {isSubmitting && <Loader2 className="animate-spin mr-2" />}
               Send
@@ -773,6 +788,11 @@ export default function MembersPage() {
   const handleEdit = (member: Member) => {
     setEditingMember(member);
   }
+  
+  const handleResetEditing = () => {
+    setEditingMember(null);
+    refetchMembers();
+  }
 
   const getInitials = (firstName?: string, lastName?: string) => {
     return `${firstName?.[0] || ''}${lastName?.[0] || ''}`;
@@ -787,7 +807,7 @@ export default function MembersPage() {
             Members Management
           </h1>
         </div>
-        <MemberFormDialog groups={groups || []} onSave={refetchMembers} trigger={<Button><Plus className="mr-2 h-4 w-4" /> Add Member</Button>} />
+        <MemberFormDialog member={null} groups={groups || []} onSave={refetchMembers} trigger={<Button><Plus className="mr-2 h-4 w-4" /> Add Member</Button>} />
       </div>
 
       <div className="grid grid-cols-1 sm:grid-cols-3 gap-6">
@@ -946,12 +966,12 @@ export default function MembersPage() {
                                                 <User className="mr-2 h-4 w-4" /> View Details
                                             </DropdownMenuItem>
                                              <MemberFormDialog member={member} groups={groups || []} onSave={refetchMembers} trigger={
-                                                <div className="relative flex cursor-default select-none items-center gap-2 rounded-sm px-2 py-1.5 text-sm outline-none transition-colors focus:bg-accent focus:text-accent-foreground data-[disabled]:pointer-events-none data-[disabled]:opacity-50">
+                                                <div className="relative flex cursor-default select-none items-center gap-2 rounded-sm px-2 py-1.5 text-sm outline-none transition-colors focus:bg-accent focus:text-accent-foreground data-[disabled]:pointer-events-none data-[disabled]:opacity-50 w-full">
                                                     <Pencil className="mr-2 h-4 w-4" /> Edit
                                                 </div>}
                                             />
-                                            <SendSmsDialog member={member}>
-                                                <div className="relative flex cursor-default select-none items-center gap-2 rounded-sm px-2 py-1.5 text-sm outline-none transition-colors focus:bg-accent focus:text-accent-foreground data-[disabled]:pointer-events-none data-[disabled]:opacity-50">
+                                            <SendSmsDialog member={member} open={smsMember?.id === member.id} onOpenChange={(isOpen) => setSmsMember(isOpen ? member : null)}>
+                                                <div className="relative flex cursor-default select-none items-center gap-2 rounded-sm px-2 py-1.5 text-sm outline-none transition-colors focus:bg-accent focus:text-accent-foreground data-[disabled]:pointer-events-none data-[disabled]:opacity-50 w-full">
                                                     <Send className="mr-2 h-4 w-4" /> Send SMS
                                                 </div>
                                             </SendSmsDialog>
@@ -979,9 +999,9 @@ export default function MembersPage() {
                         ))}
                     </div>
 
-                    {editingMember && <MemberFormDialog member={editingMember} groups={groups || []} onSave={() => { refetchMembers(); setEditingMember(null)}} trigger={<></>} />}
+                    {editingMember && <MemberFormDialog member={editingMember} groups={groups || []} onSave={handleResetEditing} trigger={null} />}
                     {deletingMember && <DeleteMemberDialog memberId={deletingMember.id} onDeleted={() => { refetchMembers(); setDeletingMember(null)}} />}
-                    {smsMember && <SendSmsDialog member={smsMember}><></></SendSmsDialog>}
+                    <SendSmsDialog member={smsMember} open={!!smsMember} onOpenChange={(isOpen) => setSmsMember(isOpen ? smsMember : null)}><></></SendSmsDialog>
                 </>
                 ) : (
                     <div className="text-center h-24 flex items-center justify-center">
