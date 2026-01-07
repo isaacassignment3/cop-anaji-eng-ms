@@ -1,6 +1,6 @@
 'use client';
 
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { Button } from '@/components/ui/button';
 import {
   Card,
@@ -33,14 +33,37 @@ import {
   UserPlus,
   Send,
   Loader2,
+  X,
 } from 'lucide-react';
 import {
   useCollection,
   useFirestore,
   useMemoFirebase,
   addDocumentNonBlocking,
+  updateDocumentNonBlocking,
 } from '@/firebase';
-import { collection, serverTimestamp } from 'firebase/firestore';
+import { collection, doc, serverTimestamp, arrayUnion, arrayRemove } from 'firebase/firestore';
+import { useToast } from '@/hooks/use-toast';
+import { Checkbox } from '@/components/ui/checkbox';
+import { Avatar, AvatarImage, AvatarFallback } from '@/components/ui/avatar';
+
+type Group = {
+  id: string;
+  name: string;
+  description: string;
+  createdAt: any;
+  memberIds?: string[];
+}
+
+type Member = {
+    id: string;
+    firstName: string;
+    lastName: string;
+    profileImageUrl?: string;
+    email: string;
+    groupIds?: string[];
+}
+
 
 function NewGroupDialog({ onGroupCreated }: { onGroupCreated: () => void }) {
   const [open, setOpen] = useState(false);
@@ -125,6 +148,98 @@ function NewGroupDialog({ onGroupCreated }: { onGroupCreated: () => void }) {
   );
 }
 
+function ManageMembersDialog({ group, members, onMembersUpdated }: { group: Group, members: Member[], onMembersUpdated: () => void }) {
+    const [open, setOpen] = useState(false);
+    const [isSubmitting, setIsSubmitting] = useState(false);
+    const firestore = useFirestore();
+    const { toast } = useToast();
+    const [selectedMemberIds, setSelectedMemberIds] = useState<string[]>([]);
+    const [searchTerm, setSearchTerm] = useState('');
+
+    useEffect(() => {
+        if (open) {
+            setSelectedMemberIds(group.memberIds || []);
+        }
+    }, [open, group.memberIds]);
+
+    const filteredMembers = members.filter(member => 
+        `${member.firstName} ${member.lastName}`.toLowerCase().includes(searchTerm.toLowerCase())
+    );
+
+    const handleMemberToggle = async (memberId: string, isSelected: boolean) => {
+        setIsSubmitting(true);
+        const groupRef = doc(firestore, 'groups', group.id);
+        const memberRef = doc(firestore, 'users', memberId);
+
+        try {
+            if (isSelected) {
+                await updateDocumentNonBlocking(groupRef, { memberIds: arrayUnion(memberId) });
+                await updateDocumentNonBlocking(memberRef, { groupIds: arrayUnion(group.id) });
+                setSelectedMemberIds(prev => [...prev, memberId]);
+            } else {
+                await updateDocumentNonBlocking(groupRef, { memberIds: arrayRemove(memberId) });
+                await updateDocumentNonBlocking(memberRef, { groupIds: arrayRemove(group.id) });
+                setSelectedMemberIds(prev => prev.filter(id => id !== memberId));
+            }
+            onMembersUpdated(); // refetch data
+        } catch (error) {
+            toast({ variant: 'destructive', title: 'Error updating membership.' });
+            console.error(error);
+        } finally {
+            setIsSubmitting(false);
+        }
+    };
+
+
+    return (
+        <Dialog open={open} onOpenChange={setOpen}>
+            <DialogTrigger asChild>
+                <Button variant="outline" size="sm">
+                  <UserPlus className="mr-2 h-4 w-4" /> Members
+                </Button>
+            </DialogTrigger>
+            <DialogContent className="sm:max-w-md">
+                <DialogHeader>
+                    <DialogTitle>Manage Members for {group.name}</DialogTitle>
+                    <DialogDescription>
+                        Add or remove members from this group.
+                    </DialogDescription>
+                </DialogHeader>
+                <div className="relative my-4">
+                    <Search className="absolute left-2.5 top-2.5 h-4 w-4 text-muted-foreground" />
+                    <Input 
+                        placeholder="Search members..." 
+                        className="pl-8" 
+                        value={searchTerm}
+                        onChange={(e) => setSearchTerm(e.target.value)}
+                    />
+                </div>
+                <div className="space-y-2 max-h-64 overflow-y-auto">
+                    {filteredMembers.map(member => (
+                        <div key={member.id} className="flex items-center justify-between p-2 rounded-lg hover:bg-accent">
+                            <div className="flex items-center gap-3">
+                                <Avatar className="h-8 w-8">
+                                     <AvatarImage src={member.profileImageUrl || `https://picsum.photos/seed/${member.id}/32/32`} />
+                                     <AvatarFallback>{member.firstName?.[0]}{member.lastName?.[0]}</AvatarFallback>
+                                </Avatar>
+                                <span>{member.firstName} {member.lastName}</span>
+                            </div>
+                            <Checkbox 
+                                checked={selectedMemberIds.includes(member.id)}
+                                onCheckedChange={(checked) => handleMemberToggle(member.id, !!checked)}
+                                disabled={isSubmitting}
+                            />
+                        </div>
+                    ))}
+                </div>
+                 <DialogFooter>
+                    <Button variant="secondary" onClick={() => setOpen(false)}>Done</Button>
+                </DialogFooter>
+            </DialogContent>
+        </Dialog>
+    );
+}
+
 export default function GroupsPage() {
   const [view, setView] = useState<'grid' | 'list'>('grid');
   const [search, setSearch] = useState('');
@@ -134,12 +249,25 @@ export default function GroupsPage() {
     () => collection(firestore, 'groups'),
     [firestore]
   );
-  const { data: groups, isLoading } = useCollection(groupsQuery);
+  const { data: groups, isLoading: groupsLoading, refetch: refetchGroups } = useCollection<Group>(groupsQuery);
+  
+  const membersQuery = useMemoFirebase(
+    () => collection(firestore, 'users'),
+    [firestore]
+  );
+  const { data: members, isLoading: membersLoading, refetch: refetchMembers } = useCollection<Member>(membersQuery);
 
   const filteredGroups =
     groups?.filter((group) =>
       group.name.toLowerCase().includes(search.toLowerCase())
     ) || [];
+
+  const isLoading = groupsLoading || membersLoading;
+
+  const handleUpdate = () => {
+    refetchGroups();
+    refetchMembers();
+  }
 
   return (
     <div className="flex flex-col gap-6">
@@ -150,7 +278,7 @@ export default function GroupsPage() {
             Groups Management
           </h1>
         </div>
-        <NewGroupDialog onGroupCreated={() => { /* Can refetch or let real-time update handle it */ }}/>
+        <NewGroupDialog onGroupCreated={handleUpdate}/>
       </div>
 
       <div className="flex items-center justify-between gap-4">
@@ -211,9 +339,7 @@ export default function GroupsPage() {
                 <Button variant="outline" size="sm">
                   <Pencil className="mr-2 h-4 w-4" /> Edit
                 </Button>
-                <Button variant="outline" size="sm">
-                  <UserPlus className="mr-2 h-4 w-4" /> Members
-                </Button>
+                <ManageMembersDialog group={group} members={members || []} onMembersUpdated={handleUpdate} />
                 <Button variant="outline" size="sm">
                   <Send className="mr-2 h-4 w-4" /> SMS
                 </Button>

@@ -177,9 +177,8 @@ function MemberFormDialog({
         ...memberData 
     } = formData;
     
-    const dataToSave: Partial<Omit<Member, 'id'>> & { groupIds: string[] } = {
+    const dataToSave = {
         ...memberData,
-        groupIds: formData.groupIds, // Ensure groupIds is correctly passed
         emergencyContact: {
             fullName: emergencyContact_fullName,
             relationship: emergencyContact_relationship,
@@ -191,7 +190,7 @@ function MemberFormDialog({
     try {
       if (member) {
         const memberRef = doc(firestore, 'users', member.id);
-        await updateDocumentNonBlocking(memberRef, dataToSave);
+        updateDocumentNonBlocking(memberRef, dataToSave);
         toast({ title: 'Member updated successfully' });
       } else {
         const usersCol = collection(firestore, 'users');
