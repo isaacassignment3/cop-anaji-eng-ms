@@ -109,7 +109,7 @@ service cloud.firestore {
      * @principle Allow any authenticated user to manage members.
      */
     match /users/{userId} {
-      allow read, list, write: if isUser();
+      allow read, write: if isUser();
 
       /**
        * @description Manages progress records for a specific user.
@@ -273,5 +273,3 @@ service cloud.firestore {
     }
   }
 }
-
-    
