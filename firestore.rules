@@ -121,13 +121,14 @@ service cloud.firestore {
     /**
      * @description Manages groups within the church.
      * @path /groups/{groupId}
-     * @allow (get, list) Any authenticated user can read groups.
+     * @allow (get) Any authenticated user can read a group.
+     * @allow (list) Any authenticated user can list groups.
      * @allow (create, update, delete) Any authenticated user can manage groups for now.
      * @principle Allows for group discovery and management by all authenticated users.
      */
     match /groups/{groupId} {
-      allow get, list: if isSignedIn();
-      allow create, update, delete: if isSignedIn();
+      allow get, create, update, delete: if isSignedIn();
+      allow list: if isSignedIn();
     }
 
 
