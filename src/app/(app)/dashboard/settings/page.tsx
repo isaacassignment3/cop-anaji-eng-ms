@@ -1,4 +1,3 @@
-
 'use client';
 
 import { useState } from 'react';
@@ -7,8 +6,103 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
-import { Settings, Link as LinkIcon, Eye, EyeOff, Save } from 'lucide-react';
+import { Settings, Link as LinkIcon, Eye, EyeOff, Save, Palette, Bell, Moon, Sun } from 'lucide-react';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
+import { Switch } from '@/components/ui/switch';
+
+function AppearanceSettings() {
+    const [theme, setTheme] = useState('dark');
+
+    const handleThemeChange = (newTheme: 'light' | 'dark') => {
+        setTheme(newTheme);
+        if (newTheme === 'dark') {
+            document.documentElement.classList.add('dark');
+        } else {
+            document.documentElement.classList.remove('dark');
+        }
+    }
+    return (
+        <Card>
+            <CardHeader>
+                <div className="flex items-center gap-3">
+                    <Palette className="h-6 w-6 text-primary"/>
+                    <CardTitle>Appearance</CardTitle>
+                </div>
+                <CardDescription>Customize the look and feel of your application.</CardDescription>
+            </CardHeader>
+            <CardContent className="space-y-6">
+                <div className="space-y-2">
+                    <Label>Theme</Label>
+                    <p className="text-sm text-muted-foreground">Select the color scheme for the application.</p>
+                    <div className="flex gap-2 pt-2">
+                        <Button variant={theme === 'light' ? 'default' : 'outline'} onClick={() => handleThemeChange('light')}>
+                            <Sun className="mr-2"/> Light
+                        </Button>
+                        <Button variant={theme === 'dark' ? 'default' : 'outline'} onClick={() => handleThemeChange('dark')}>
+                            <Moon className="mr-2"/> Dark
+                        </Button>
+                    </div>
+                </div>
+            </CardContent>
+             <CardFooter>
+              <Button>
+                <Save className="mr-2 h-4 w-4" />
+                Save Appearance Settings
+              </Button>
+            </CardFooter>
+        </Card>
+    );
+}
+
+function NotificationSettings() {
+    return (
+        <Card>
+            <CardHeader>
+                 <div className="flex items-center gap-3">
+                    <Bell className="h-6 w-6 text-primary"/>
+                    <CardTitle>Notifications</CardTitle>
+                </div>
+                <CardDescription>Manage how you receive notifications from the system.</CardDescription>
+            </CardHeader>
+            <CardContent className="space-y-6">
+                <div className="space-y-4">
+                    <h4 className="font-semibold">Email Notifications</h4>
+                    <div className="flex items-center justify-between p-4 border rounded-lg">
+                        <div>
+                            <Label htmlFor="new-member-email">New Member Sign-ups</Label>
+                            <p className="text-sm text-muted-foreground">Receive an email when a new member joins.</p>
+                        </div>
+                        <Switch id="new-member-email" />
+                    </div>
+                    <div className="flex items-center justify-between p-4 border rounded-lg">
+                        <div>
+                            <Label htmlFor="birthday-email">Weekly Birthday Digest</Label>
+                            <p className="text-sm text-muted-foreground">Get a weekly summary of upcoming birthdays.</p>
+                        </div>
+                        <Switch id="birthday-email" defaultChecked />
+                    </div>
+                </div>
+                 <div className="space-y-4">
+                    <h4 className="font-semibold">Push Notifications</h4>
+                    <div className="flex items-center justify-between p-4 border rounded-lg">
+                        <div>
+                            <Label htmlFor="sms-failure-push">SMS Send Failure</Label>
+                            <p className="text-sm text-muted-foreground">Get a push notification if a bulk SMS fails.</p>
+                        </div>
+                        <Switch id="sms-failure-push" defaultChecked />
+                    </div>
+                </div>
+            </CardContent>
+            <CardFooter>
+                <Button>
+                    <Save className="mr-2 h-4 w-4" />
+                    Save Notification Settings
+                </Button>
+            </CardFooter>
+        </Card>
+    );
+}
+
 
 export default function SettingsPage() {
   const [clientSecretVisible, setClientSecretVisible] = useState(false);
@@ -104,27 +198,11 @@ export default function SettingsPage() {
             </CardFooter>
           </Card>
         </TabsContent>
-        <TabsContent value="appearance">
-            <Card>
-                <CardHeader>
-                    <CardTitle>Appearance</CardTitle>
-                    <CardDescription>Customize the look and feel of your application.</CardDescription>
-                </CardHeader>
-                <CardContent>
-                    <p className="text-muted-foreground">Appearance settings will be available here.</p>
-                </CardContent>
-            </Card>
+        <TabsContent value="appearance" className="mt-6">
+            <AppearanceSettings />
         </TabsContent>
-        <TabsContent value="notifications">
-             <Card>
-                <CardHeader>
-                    <CardTitle>Notifications</CardTitle>
-                    <CardDescription>Manage how you receive notifications.</CardDescription>
-                </CardHeader>
-                <CardContent>
-                    <p className="text-muted-foreground">Notification settings will be available here.</p>
-                </CardContent>
-            </Card>
+        <TabsContent value="notifications" className="mt-6">
+             <NotificationSettings />
         </TabsContent>
       </Tabs>
     </div>

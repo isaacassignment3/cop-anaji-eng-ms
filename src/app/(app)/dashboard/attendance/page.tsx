@@ -11,6 +11,7 @@ import {
   Loader2,
   MoreHorizontal,
   Check,
+  Users,
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import {
@@ -18,6 +19,7 @@ import {
   CardContent,
   CardHeader,
   CardTitle,
+  CardDescription
 } from '@/components/ui/card';
 import {
   Table,
@@ -69,6 +71,7 @@ type AttendanceSession = {
   groupId: string;
   status: 'active' | 'completed';
   createdBy: string;
+  creatorName: string;
   attendeeIds: string[];
 };
 
@@ -81,6 +84,7 @@ type Member = {
     id: string;
     firstName: string;
     lastName: string;
+    groupIds?: string[];
 }
 
 function CreateSessionDialog({ groups, onSessionCreated }: { groups: Group[], onSessionCreated: () => void }) {
@@ -240,6 +244,37 @@ function DeleteSessionDialog({ sessionId, onDeleted }: { sessionId: string, onDe
   )
 }
 
+function SessionCard({ session, getGroupName, getAttendanceStats, refetchSessions }: { session: AttendanceSession, getGroupName: (id: string) => string, getAttendanceStats: (session: AttendanceSession) => any, refetchSessions: () => void }) {
+    const { presentCount, totalMembers, percentage } = getAttendanceStats(session);
+
+    return (
+        <Card>
+            <CardHeader>
+                <div className='flex justify-between items-start'>
+                    <CardTitle className="text-base font-bold">{session.name}</CardTitle>
+                    <Badge variant={session.status === 'completed' ? 'default' : 'secondary'}>{session.status}</Badge>
+                </div>
+                <CardDescription className='text-xs'>{format(session.date.toDate(), 'PPP')} &middot; {getGroupName(session.groupId)}</CardDescription>
+            </CardHeader>
+            <CardContent className="grid grid-cols-2 gap-2 text-sm">
+                <div className="flex items-center gap-2">
+                    <Users className="h-4 w-4 text-muted-foreground" />
+                    <span>{presentCount} / {totalMembers} Present</span>
+                </div>
+                 <div className="flex items-center gap-2">
+                    <Users className="h-4 w-4 text-muted-foreground" />
+                    <span>{percentage.toFixed(0)}%</span>
+                </div>
+            </CardContent>
+            <CardContent>
+                 <div className="flex justify-end gap-2">
+                    <Button asChild variant="default" size="sm" className='w-full'><Link href={`/dashboard/attendance/${session.id}`}><Check className="mr-2 h-4 w-4"/> Mark Attendance</Link></Button>
+                 </div>
+            </CardContent>
+        </Card>
+    );
+}
+
 export default function AttendancePage() {
   const [search, setSearch] = useState('');
   const firestore = useFirestore();
@@ -277,9 +312,13 @@ export default function AttendancePage() {
   }
 
   const avgAttendance = useMemo(() => {
-    if (!sessions || sessions.length === 0) return 0;
-    const totalPercentage = sessions.reduce((acc, session) => acc + getAttendanceStats(session).percentage, 0);
-    return totalPercentage / sessions.length;
+    if (!sessions || sessions.length === 0 || !members || members.length === 0) return 0;
+    
+    const relevantSessions = sessions.filter(s => getAttendanceStats(s).totalMembers > 0);
+    if(relevantSessions.length === 0) return 0;
+
+    const totalPercentage = relevantSessions.reduce((acc, session) => acc + getAttendanceStats(session).percentage, 0);
+    return totalPercentage / relevantSessions.length;
   }, [sessions, members]);
 
   return (
@@ -292,12 +331,11 @@ export default function AttendancePage() {
         <CreateSessionDialog groups={groups || []} onSessionCreated={refetchSessions} />
       </div>
 
-      <div className="grid grid-cols-1 md:grid-cols-3 lg:grid-cols-5 gap-4">
+      <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-5 gap-4">
         <Card><CardHeader><CardTitle className="text-sm font-medium">Total Sessions</CardTitle></CardHeader><CardContent><div className="text-2xl font-bold">{sessions?.length || 0}</div></CardContent></Card>
         <Card><CardHeader><CardTitle className="text-sm font-medium">Active Sessions</CardTitle></CardHeader><CardContent><div className="text-2xl font-bold">{sessions?.filter(s => s.status === 'active').length || 0}</div></CardContent></Card>
         <Card><CardHeader><CardTitle className="text-sm font-medium">Avg Attendance</CardTitle></CardHeader><CardContent><div className="text-2xl font-bold text-green-500">{avgAttendance.toFixed(0)}%</div></CardContent></Card>
-        <Card><CardHeader><CardTitle className="text-sm font-medium">Total Members</CardTitle></CardHeader><CardContent><div className="text-2xl font-bold">{members?.length || 0}</div></CardContent></Card>
-        <Card><CardHeader><CardTitle className="text-sm font-medium">Recent Absentees</CardTitle></CardHeader><CardContent><div className="text-2xl font-bold">0</div></CardContent></Card>
+        <Card className="col-span-2 md:col-span-3 lg:col-span-2"><CardHeader><CardTitle className="text-sm font-medium">Total Members</CardTitle></CardHeader><CardContent><div className="text-2xl font-bold">{members?.length || 0}</div></CardContent></Card>
       </div>
 
       <Card>
@@ -319,54 +357,61 @@ export default function AttendancePage() {
           </div>
         </CardHeader>
         <CardContent>
-          <div className="overflow-x-auto">
-            <Table>
-              <TableHeader>
-                <TableRow>
-                  <TableHead>Session</TableHead>
-                  <TableHead>Date</TableHead>
-                  <TableHead>Type</TableHead>
-                  <TableHead>Group</TableHead>
-                  <TableHead>Attendance</TableHead>
-                  <TableHead>Status</TableHead>
-                  <TableHead>Created By</TableHead>
-                  <TableHead className="text-right">Actions</TableHead>
-                </TableRow>
-              </TableHeader>
-              <TableBody>
-                {isLoading ? (
-                  <TableRow><TableCell colSpan={8} className="text-center h-24"><Loader2 className="h-8 w-8 animate-spin mx-auto" /></TableCell></TableRow>
-                ) : filteredSessions.length > 0 ? (
-                  filteredSessions.map((session) => {
-                    const { presentCount, totalMembers, percentage } = getAttendanceStats(session);
-                    return (
-                    <TableRow key={session.id}>
-                      <TableCell className="font-medium">{session.name}</TableCell>
-                      <TableCell>{session.date?.toDate ? format(session.date.toDate(), 'dd/MM/yyyy') : 'N/A'}</TableCell>
-                      <TableCell><Badge variant="outline">{session.type}</Badge></TableCell>
-                      <TableCell>{getGroupName(session.groupId)}</TableCell>
-                      <TableCell>
-                        <div className="flex flex-col">
-                            <span>{presentCount}/{totalMembers}</span>
-                            <span className="text-xs text-muted-foreground">{percentage.toFixed(0)}% attendance</span>
-                        </div>
-                      </TableCell>
-                      <TableCell><Badge variant={session.status === 'completed' ? 'default' : 'secondary'}>{session.status}</Badge></TableCell>
-                      <TableCell>{session.creatorName || 'Admin'}</TableCell>
-                      <TableCell className="text-right">
-                         <div className="flex justify-end gap-2">
-                            <Button asChild variant="outline" size="sm"><Link href={`/dashboard/attendance/${session.id}`}><Check className="mr-2 h-4 w-4"/> Mark</Link></Button>
-                            <DeleteSessionDialog sessionId={session.id} onDeleted={refetchSessions} />
-                         </div>
-                      </TableCell>
-                    </TableRow>
-                  )})
-                ) : (
-                  <TableRow><TableCell colSpan={8} className="text-center h-24">No sessions found.</TableCell></TableRow>
-                )}
-              </TableBody>
-            </Table>
-          </div>
+            {isLoading ? (
+                <div className="text-center h-24 flex items-center justify-center"><Loader2 className="h-8 w-8 animate-spin mx-auto" /></div>
+            ) : filteredSessions.length > 0 ? (
+                <>
+                <div className="hidden md:block">
+                    <Table>
+                    <TableHeader>
+                        <TableRow>
+                        <TableHead>Session</TableHead>
+                        <TableHead>Date</TableHead>
+                        <TableHead>Type</TableHead>
+                        <TableHead>Group</TableHead>
+                        <TableHead>Attendance</TableHead>
+                        <TableHead>Status</TableHead>
+                        <TableHead>Created By</TableHead>
+                        <TableHead className="text-right">Actions</TableHead>
+                        </TableRow>
+                    </TableHeader>
+                    <TableBody>
+                        {filteredSessions.map((session) => {
+                            const { presentCount, totalMembers, percentage } = getAttendanceStats(session);
+                            return (
+                            <TableRow key={session.id}>
+                            <TableCell className="font-medium">{session.name}</TableCell>
+                            <TableCell>{session.date?.toDate ? format(session.date.toDate(), 'dd/MM/yyyy') : 'N/A'}</TableCell>
+                            <TableCell><Badge variant="outline">{session.type}</Badge></TableCell>
+                            <TableCell>{getGroupName(session.groupId)}</TableCell>
+                            <TableCell>
+                                <div className="flex flex-col">
+                                    <span>{presentCount}/{totalMembers}</span>
+                                    <span className="text-xs text-muted-foreground">{percentage.toFixed(0)}% attendance</span>
+                                </div>
+                            </TableCell>
+                            <TableCell><Badge variant={session.status === 'completed' ? 'default' : 'secondary'}>{session.status}</Badge></TableCell>
+                            <TableCell>{session.creatorName || 'Admin'}</TableCell>
+                            <TableCell className="text-right">
+                                <div className="flex justify-end gap-2">
+                                    <Button asChild variant="outline" size="sm"><Link href={`/dashboard/attendance/${session.id}`}><Check className="mr-2 h-4 w-4"/> Mark</Link></Button>
+                                    <DeleteSessionDialog sessionId={session.id} onDeleted={refetchSessions} />
+                                </div>
+                            </TableCell>
+                            </TableRow>
+                        )})}
+                    </TableBody>
+                    </Table>
+                </div>
+                <div className="grid md:hidden grid-cols-1 sm:grid-cols-2 gap-4">
+                    {filteredSessions.map((session) => (
+                        <SessionCard key={session.id} session={session} getGroupName={getGroupName} getAttendanceStats={getAttendanceStats} refetchSessions={refetchSessions} />
+                    ))}
+                </div>
+              </>
+            ) : (
+                <div className="text-center h-24 flex items-center justify-center"><p>No sessions found.</p></div>
+            )}
         </CardContent>
       </Card>
     </div>

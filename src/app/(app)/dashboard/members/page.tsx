@@ -29,6 +29,7 @@ import {
   CardContent,
   CardHeader,
   CardTitle,
+  CardDescription,
 } from '@/components/ui/card';
 import {
   DropdownMenu,
@@ -78,6 +79,16 @@ import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover
 import { Checkbox } from '@/components/ui/checkbox';
 import { Textarea } from '@/components/ui/textarea';
 import { format, parseISO } from 'date-fns';
+import { useIsMobile } from '@/hooks/use-mobile';
+import {
+  Drawer,
+  DrawerContent,
+  DrawerDescription,
+  DrawerFooter,
+  DrawerHeader,
+  DrawerTitle,
+  DrawerTrigger,
+} from '@/components/ui/drawer';
 
 type EmergencyContact = {
   fullName?: string;
@@ -107,16 +118,17 @@ type Group = {
   name: string;
 };
 
-function MemberFormDialog({
+function MemberForm({
   member,
   groups,
   onSave,
+  onClose,
 }: {
   member?: Member | null;
   groups: Group[];
   onSave: () => void;
+  onClose: () => void;
 }) {
-  const [open, setOpen] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
   
   const initialFormData = {
@@ -143,32 +155,30 @@ function MemberFormDialog({
   const [dob, setDob] = useState({ day: '', month: '', year: '' });
 
   useEffect(() => {
-    if (open) {
-      if (member) {
-        const [year, month, day] = (member.dateOfBirth || '').split('-');
-        setDob({ year: year || '', month: month || '', day: day || '' });
-        setFormData({
-            firstName: member.firstName || '',
-            lastName: member.lastName || '',
-            email: member.email || '',
-            phone: member.phone || '',
-            profileImageUrl: member.profileImageUrl || '',
-            status: member.status || 'active',
-            groupIds: member.groupIds || [],
-            gender: member.gender || 'other',
-            location: member.location || '',
-            occupation: member.occupation || '',
-            dateOfBirth: member.dateOfBirth || '',
-            emergencyContact_fullName: member.emergencyContact?.fullName || '',
-            emergencyContact_relationship: member.emergencyContact?.relationship || '',
-            emergencyContact_phone: member.emergencyContact?.phone || '',
-        });
-      } else {
-        setFormData(initialFormData);
-        setDob({ day: '', month: '', year: ''});
-      }
+    if (member) {
+      const [year, month, day] = (member.dateOfBirth || '').split('-');
+      setDob({ year: year || '', month: month || '', day: day || '' });
+      setFormData({
+          firstName: member.firstName || '',
+          lastName: member.lastName || '',
+          email: member.email || '',
+          phone: member.phone || '',
+          profileImageUrl: member.profileImageUrl || '',
+          status: member.status || 'active',
+          groupIds: member.groupIds || [],
+          gender: member.gender || 'other',
+          location: member.location || '',
+          occupation: member.occupation || '',
+          dateOfBirth: member.dateOfBirth || '',
+          emergencyContact_fullName: member.emergencyContact?.fullName || '',
+          emergencyContact_relationship: member.emergencyContact?.relationship || '',
+          emergencyContact_phone: member.emergencyContact?.phone || '',
+      });
+    } else {
+      setFormData(initialFormData);
+      setDob({ day: '', month: '', year: ''});
     }
-  }, [open, member]);
+  }, [member]);
   
   useEffect(() => {
     if (dob.year && dob.month && dob.day) {
@@ -217,7 +227,7 @@ function MemberFormDialog({
         toast({ title: 'Member added successfully' });
       }
       onSave();
-      setOpen(false);
+      onClose();
     } catch (error) {
       console.error('Failed to save member:', error);
       toast({
@@ -245,178 +255,200 @@ function MemberFormDialog({
   const years = Array.from({ length: 100 }, (_, i) => currentYear - i);
 
   return (
-    <Dialog open={open} onOpenChange={setOpen}>
-      <DialogTrigger asChild>
-        {member ? (
-           <DropdownMenuItem onSelect={(e) => e.preventDefault()}>
-            <Pencil className="mr-2 h-4 w-4" />
-            Edit
-          </DropdownMenuItem>
-        ) : (
-          <Button>
-            <Plus className="mr-2 h-4 w-4" />
-            Add Member
-          </Button>
-        )}
-      </DialogTrigger>
-      <DialogContent className="max-w-3xl">
-        <form onSubmit={handleSubmit}>
-          <DialogHeader>
-            <DialogTitle>{member ? 'Edit Member' : 'Add New Member'}</DialogTitle>
-            <DialogDescription>
-              {member
-                ? 'Update the details for this member.'
-                : 'Enter the details for the new member.'}
-            </DialogDescription>
-          </DialogHeader>
-          <div className="max-h-[70vh] overflow-y-auto p-1 pr-4 my-4 grid gap-6">
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-               <div className="space-y-2">
-                <Label htmlFor="firstName">First Name</Label>
-                <Input id="firstName" value={formData.firstName} onChange={handleChange} required />
-              </div>
-              <div className="space-y-2">
-                <Label htmlFor="lastName">Last Name</Label>
-                <Input id="lastName" value={formData.lastName} onChange={handleChange} required />
-              </div>
-            </div>
-            
+    <form onSubmit={handleSubmit}>
+      <DrawerHeader className="text-left sm:text-center">
+        <DrawerTitle>{member ? 'Edit Member' : 'Add New Member'}</DrawerTitle>
+        <DrawerDescription>
+          {member
+            ? 'Update the details for this member.'
+            : 'Enter the details for the new member.'}
+        </DrawerDescription>
+      </DrawerHeader>
+      <div className="overflow-y-auto p-4 grid gap-6">
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+           <div className="space-y-2">
+            <Label htmlFor="firstName">First Name</Label>
+            <Input id="firstName" value={formData.firstName} onChange={handleChange} required />
+          </div>
+          <div className="space-y-2">
+            <Label htmlFor="lastName">Last Name</Label>
+            <Input id="lastName" value={formData.lastName} onChange={handleChange} required />
+          </div>
+        </div>
+        
+        <div className="space-y-2">
+          <Label htmlFor="profileImageUrl">Profile Image URL</Label>
+          <Input id="profileImageUrl" value={formData.profileImageUrl} onChange={handleChange} placeholder="https://example.com/image.png"/>
+        </div>
+
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+          <div className="space-y-2">
+            <Label htmlFor="email">Email</Label>
+            <Input id="email" type="email" value={formData.email} onChange={handleChange} required />
+          </div>
+          <div className="space-y-2">
+            <Label htmlFor="phone">Phone Number</Label>
+            <Input id="phone" type="tel" value={formData.phone} onChange={handleChange} placeholder="+233..."/>
+          </div>
+        </div>
+
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
             <div className="space-y-2">
-              <Label htmlFor="profileImageUrl">Profile Image URL</Label>
-              <Input id="profileImageUrl" value={formData.profileImageUrl} onChange={handleChange} placeholder="https://example.com/image.png"/>
+                <Label htmlFor="gender">Gender</Label>
+                <Select value={formData.gender} onValueChange={(value: 'male' | 'female' | 'other') => setFormData((p) => ({ ...p, gender: value }))}>
+                    <SelectTrigger id="gender"><SelectValue placeholder="Select gender" /></SelectTrigger>
+                    <SelectContent>
+                        <SelectItem value="male">Male</SelectItem>
+                        <SelectItem value="female">Female</SelectItem>
+                        <SelectItem value="other">Other</SelectItem>
+                    </SelectContent>
+                </Select>
             </div>
-
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-              <div className="space-y-2">
-                <Label htmlFor="email">Email</Label>
-                <Input id="email" type="email" value={formData.email} onChange={handleChange} required />
-              </div>
-              <div className="space-y-2">
-                <Label htmlFor="phone">Phone Number</Label>
-                <Input id="phone" type="tel" value={formData.phone} onChange={handleChange} placeholder="+233..."/>
-              </div>
-            </div>
-
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                <div className="space-y-2">
-                    <Label htmlFor="gender">Gender</Label>
-                    <Select value={formData.gender} onValueChange={(value: 'male' | 'female' | 'other') => setFormData((p) => ({ ...p, gender: value }))}>
-                        <SelectTrigger id="gender"><SelectValue placeholder="Select gender" /></SelectTrigger>
-                        <SelectContent>
-                            <SelectItem value="male">Male</SelectItem>
-                            <SelectItem value="female">Female</SelectItem>
-                            <SelectItem value="other">Other</SelectItem>
-                        </SelectContent>
+             <div className="space-y-2">
+                <Label>Date of Birth</Label>
+                <div className="flex gap-2">
+                    <Select value={String(dob.day)} onValueChange={(v) => handleDobChange('day', v)}>
+                        <SelectTrigger><SelectValue placeholder="Day" /></SelectTrigger>
+                        <SelectContent>{days.map(d => <SelectItem key={d} value={String(d)}>{d}</SelectItem>)}</SelectContent>
+                    </Select>
+                    <Select value={String(dob.month)} onValueChange={(v) => handleDobChange('month', v)}>
+                        <SelectTrigger><SelectValue placeholder="Month" /></SelectTrigger>
+                        <SelectContent>{months.map(m => <SelectItem key={m} value={String(m)}>{m}</SelectItem>)}</SelectContent>
+                    </Select>
+                    <Select value={String(dob.year)} onValueChange={(v) => handleDobChange('year', v)}>
+                        <SelectTrigger><SelectValue placeholder="Year" /></SelectTrigger>
+                        <SelectContent>{years.map(y => <SelectItem key={y} value={String(y)}>{y}</SelectItem>)}</SelectContent>
                     </Select>
                 </div>
-                 <div className="space-y-2">
-                    <Label>Date of Birth</Label>
-                    <div className="flex gap-2">
-                        <Select value={String(dob.day)} onValueChange={(v) => handleDobChange('day', v)}>
-                            <SelectTrigger><SelectValue placeholder="Day" /></SelectTrigger>
-                            <SelectContent>{days.map(d => <SelectItem key={d} value={String(d)}>{d}</SelectItem>)}</SelectContent>
-                        </Select>
-                        <Select value={String(dob.month)} onValueChange={(v) => handleDobChange('month', v)}>
-                            <SelectTrigger><SelectValue placeholder="Month" /></SelectTrigger>
-                            <SelectContent>{months.map(m => <SelectItem key={m} value={String(m)}>{m}</SelectItem>)}</SelectContent>
-                        </Select>
-                        <Select value={String(dob.year)} onValueChange={(v) => handleDobChange('year', v)}>
-                            <SelectTrigger><SelectValue placeholder="Year" /></SelectTrigger>
-                            <SelectContent>{years.map(y => <SelectItem key={y} value={String(y)}>{y}</SelectItem>)}</SelectContent>
-                        </Select>
-                    </div>
-                </div>
             </div>
-            
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+        </div>
+        
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+            <div className="space-y-2">
+                <Label htmlFor="occupation">Occupation</Label>
+                <Input id="occupation" value={formData.occupation} onChange={handleChange} />
+            </div>
+             <div className="space-y-2">
+                <Label htmlFor="location">Location / GPS Address</Label>
+                <Input id="location" value={formData.location} onChange={handleChange} />
+            </div>
+        </div>
+
+        <div className="space-y-2">
+          <Label>Groups</Label>
+          <Popover>
+            <PopoverTrigger asChild>
+              <Button variant="outline" className="w-full justify-start font-normal">
+                <span className="truncate">
+                  {formData.groupIds.length > 0 
+                   ? groups.filter(g => formData.groupIds.includes(g.id)).map(g => g.name).join(', ')
+                   : "Select groups"}
+                </span>
+                <ChevronDown className="ml-auto h-4 w-4 shrink-0 opacity-50" />
+              </Button>
+            </PopoverTrigger>
+            <PopoverContent className="w-[--radix-popover-trigger-width] p-0">
+               <div className="p-2 space-y-1">
+                {groups.map(group => (
+                    <Label key={group.id} className="flex items-center gap-2 font-normal p-2 rounded-md hover:bg-accent">
+                         <Checkbox 
+                            checked={formData.groupIds.includes(group.id)}
+                            onCheckedChange={(checked) => {
+                                setFormData(prev => ({
+                                    ...prev,
+                                    groupIds: checked ? [...prev.groupIds, group.id] : prev.groupIds.filter(id => id !== group.id)
+                                }))
+                            }}
+                         />
+                        {group.name}
+                    </Label>
+                ))}
+               </div>
+            </PopoverContent>
+          </Popover>
+        </div>
+        
+        <div>
+            <Label>Emergency Contact</Label>
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-4 mt-2 border p-4 rounded-lg">
                 <div className="space-y-2">
-                    <Label htmlFor="occupation">Occupation</Label>
-                    <Input id="occupation" value={formData.occupation} onChange={handleChange} />
+                    <Label htmlFor="emergencyContact_fullName" className="text-xs">Full Name</Label>
+                    <Input id="emergencyContact_fullName" value={formData.emergencyContact_fullName} onChange={handleChange}/>
                 </div>
-                 <div className="space-y-2">
-                    <Label htmlFor="location">Location / GPS Address</Label>
-                    <Input id="location" value={formData.location} onChange={handleChange} />
+                <div className="space-y-2">
+                    <Label htmlFor="emergencyContact_relationship" className="text-xs">Relationship</Label>
+                    <Input id="emergencyContact_relationship" value={formData.emergencyContact_relationship} onChange={handleChange}/>
                 </div>
-            </div>
-
-            <div className="space-y-2">
-              <Label>Groups</Label>
-              <Popover>
-                <PopoverTrigger asChild>
-                  <Button variant="outline" className="w-full justify-start font-normal">
-                    <span className="truncate">
-                      {formData.groupIds.length > 0 
-                       ? groups.filter(g => formData.groupIds.includes(g.id)).map(g => g.name).join(', ')
-                       : "Select groups"}
-                    </span>
-                    <ChevronDown className="ml-auto h-4 w-4 shrink-0 opacity-50" />
-                  </Button>
-                </PopoverTrigger>
-                <PopoverContent className="w-[--radix-popover-trigger-width] p-0">
-                   <div className="p-2 space-y-1">
-                    {groups.map(group => (
-                        <Label key={group.id} className="flex items-center gap-2 font-normal p-2 rounded-md hover:bg-accent">
-                             <Checkbox 
-                                checked={formData.groupIds.includes(group.id)}
-                                onCheckedChange={(checked) => {
-                                    setFormData(prev => ({
-                                        ...prev,
-                                        groupIds: checked ? [...prev.groupIds, group.id] : prev.groupIds.filter(id => id !== group.id)
-                                    }))
-                                }}
-                             />
-                            {group.name}
-                        </Label>
-                    ))}
-                   </div>
-                </PopoverContent>
-              </Popover>
-            </div>
-            
-            <div>
-                <Label>Emergency Contact</Label>
-                <div className="grid grid-cols-1 md:grid-cols-3 gap-4 mt-2 border p-4 rounded-lg">
-                    <div className="space-y-2">
-                        <Label htmlFor="emergencyContact_fullName" className="text-xs">Full Name</Label>
-                        <Input id="emergencyContact_fullName" value={formData.emergencyContact_fullName} onChange={handleChange}/>
-                    </div>
-                    <div className="space-y-2">
-                        <Label htmlFor="emergencyContact_relationship" className="text-xs">Relationship</Label>
-                        <Input id="emergencyContact_relationship" value={formData.emergencyContact_relationship} onChange={handleChange}/>
-                    </div>
-                    <div className="space-y-2">
-                        <Label htmlFor="emergencyContact_phone" className="text-xs">Phone Number</Label>
-                        <Input id="emergencyContact_phone" type="tel" value={formData.emergencyContact_phone} onChange={handleChange}/>
-                    </div>
+                <div className="space-y-2">
+                    <Label htmlFor="emergencyContact_phone" className="text-xs">Phone Number</Label>
+                    <Input id="emergencyContact_phone" type="tel" value={formData.emergencyContact_phone} onChange={handleChange}/>
                 </div>
             </div>
+        </div>
 
+        <div className="space-y-2">
+          <Label htmlFor="status">Status</Label>
+          <Select
+            value={formData.status}
+            onValueChange={(value : 'active' | 'inactive') =>
+              setFormData((p) => ({ ...p, status: value }))
+            }
+          >
+            <SelectTrigger id="status">
+              <SelectValue placeholder="Select status" />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value="active">Active</SelectItem>
+              <SelectItem value="inactive">Inactive</SelectItem>
+            </SelectContent>
+          </Select>
+        </div>
+      </div>
+      <DrawerFooter>
+         <Button variant="outline" onClick={onClose}>Cancel</Button>
+        <Button type="submit" disabled={isSubmitting}>
+          {isSubmitting ? <Loader2 className="animate-spin" /> : 'Save Member'}
+        </Button>
+      </DrawerFooter>
+    </form>
+  )
+}
 
-            <div className="space-y-2">
-              <Label htmlFor="status">Status</Label>
-              <Select
-                value={formData.status}
-                onValueChange={(value : 'active' | 'inactive') =>
-                  setFormData((p) => ({ ...p, status: value }))
-                }
-              >
-                <SelectTrigger id="status">
-                  <SelectValue placeholder="Select status" />
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="active">Active</SelectItem>
-                  <SelectItem value="inactive">Inactive</SelectItem>
-                </SelectContent>
-              </Select>
-            </div>
-          </div>
-          <DialogFooter>
-             <Button variant="outline" onClick={() => setOpen(false)}>Cancel</Button>
-            <Button type="submit" disabled={isSubmitting}>
-              {isSubmitting ? <Loader2 className="animate-spin" /> : 'Save Member'}
-            </Button>
-          </DialogFooter>
-        </form>
+function MemberFormDialog({
+  member,
+  groups,
+  onSave,
+  trigger
+}: {
+  member?: Member | null;
+  groups: Group[];
+  onSave: () => void;
+  trigger: React.ReactNode;
+}) {
+  const [open, setOpen] = useState(false);
+  const isMobile = useIsMobile();
+
+  const handleSave = () => {
+    onSave();
+    setOpen(false);
+  }
+
+  if (isMobile) {
+    return (
+      <Drawer open={open} onOpenChange={setOpen}>
+        <DrawerTrigger asChild>{trigger}</DrawerTrigger>
+        <DrawerContent>
+          <MemberForm member={member} groups={groups} onSave={handleSave} onClose={() => setOpen(false)} />
+        </DrawerContent>
+      </Drawer>
+    )
+  }
+
+  return (
+    <Dialog open={open} onOpenChange={setOpen}>
+      <DialogTrigger asChild>{trigger}</DialogTrigger>
+      <DialogContent className="max-w-3xl p-0">
+         <MemberForm member={member} groups={groups} onSave={handleSave} onClose={() => setOpen(false)} />
       </DialogContent>
     </Dialog>
   );
@@ -614,6 +646,45 @@ function ViewMemberDialog({ member, groups }: { member: Member; groups: Group[] 
     );
   }
 
+function MemberCard({ member, getGroupNames, onEdit, onView, onDelete }: { member: Member, getGroupNames: (ids?: string[]) => string[], onEdit: () => void, onView: () => void, onDelete: () => void }) {
+    return (
+        <Card>
+            <CardContent className="p-4 flex gap-4">
+                 <Avatar>
+                    <AvatarImage
+                    src={member.profileImageUrl || `https://picsum.photos/seed/${member.id}/40/40`}
+                    alt={`${member.firstName} ${member.lastName}`}
+                    />
+                    <AvatarFallback>
+                    {member.firstName?.charAt(0)}
+                    {member.lastName?.charAt(0)}
+                    </AvatarFallback>
+                </Avatar>
+                <div className="flex-grow">
+                    <p className="font-bold">{member.firstName} {member.lastName}</p>
+                    <p className="text-sm text-muted-foreground">{member.email}</p>
+                    <div className="flex flex-wrap gap-1 mt-2">
+                        {getGroupNames(member.groupIds).map(name => <Badge key={name} variant="secondary">{name}</Badge>)}
+                    </div>
+                </div>
+                <DropdownMenu>
+                    <DropdownMenuTrigger asChild>
+                        <Button variant="ghost" className="h-8 w-8 p-0">
+                            <MoreHorizontal className="h-4 w-4" />
+                        </Button>
+                    </DropdownMenuTrigger>
+                    <DropdownMenuContent align="end">
+                        <DropdownMenuItem onSelect={onView}><User className="mr-2 h-4 w-4" /> View</DropdownMenuItem>
+                        <DropdownMenuItem onSelect={onEdit}><Pencil className="mr-2 h-4 w-4" /> Edit</DropdownMenuItem>
+                        <DropdownMenuSeparator />
+                         <DropdownMenuItem onSelect={onDelete} className="text-destructive"><Trash2 className="mr-2 h-4 w-4" /> Delete</DropdownMenuItem>
+                    </DropdownMenuContent>
+                </DropdownMenu>
+            </CardContent>
+        </Card>
+    );
+}
+
 export default function MembersPage() {
   const [search, setSearch] = useState('');
   const firestore = useFirestore();
@@ -631,6 +702,8 @@ export default function MembersPage() {
   const { data: groups, isLoading: groupsLoading } = useCollection<Group>(groupsQuery);
 
   const [viewingMember, setViewingMember] = useState<Member | null>(null);
+  const [editingMember, setEditingMember] = useState<Member | null>(null);
+  const [deletingMemberId, setDeletingMemberId] = useState<string | null>(null);
 
 
   const filteredMembers = useMemo(() => {
@@ -664,10 +737,10 @@ export default function MembersPage() {
             Members Management
           </h1>
         </div>
-        <MemberFormDialog groups={groups || []} onSave={refetchMembers} />
+        <MemberFormDialog groups={groups || []} onSave={refetchMembers} trigger={<Button><Plus className="mr-2 h-4 w-4" /> Add Member</Button>} />
       </div>
 
-      <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+      <div className="grid grid-cols-1 sm:grid-cols-3 gap-6">
         <Card>
           <CardHeader>
             <CardTitle className="text-sm font-medium">Total Members</CardTitle>
@@ -710,7 +783,7 @@ export default function MembersPage() {
             </div>
             <div className="flex flex-wrap items-center gap-2">
               <Select>
-                <SelectTrigger className="w-full sm:w-[180px]">
+                <SelectTrigger className="w-full sm:w-auto">
                   <SelectValue placeholder="All Genders" />
                 </SelectTrigger>
                 <SelectContent>
@@ -720,7 +793,7 @@ export default function MembersPage() {
                 </SelectContent>
               </Select>
               <Select>
-                <SelectTrigger className="w-full sm:w-[180px]">
+                <SelectTrigger className="w-full sm:w-auto">
                   <SelectValue placeholder="All Groups" />
                 </SelectTrigger>
                 <SelectContent>
@@ -730,126 +803,146 @@ export default function MembersPage() {
               </Select>
               <Button variant="outline">
                 <FileDown className="mr-2 h-4 w-4" />
-                Export CSV
+                Export
               </Button>
             </div>
           </div>
         </CardHeader>
         <CardContent>
-          <div className="overflow-x-auto">
-            <Dialog>
-                <Table>
-                <TableHeader>
-                    <TableRow>
-                    <TableHead>Name</TableHead>
-                    <TableHead>Contact</TableHead>
-                    <TableHead>Group</TableHead>
-                    <TableHead>Date Joined</TableHead>
-                    <TableHead>Status</TableHead>
-                    <TableHead className="text-right">Actions</TableHead>
-                    </TableRow>
-                </TableHeader>
-                <TableBody>
-                    {isLoading ? (
-                    <TableRow>
-                        <TableCell colSpan={6} className="text-center h-24">
-                        <div className="flex justify-center items-center">
-                            <Loader2 className="h-8 w-8 animate-spin" />
-                        </div>
-                        </TableCell>
-                    </TableRow>
-                    ) : filteredMembers.length > 0 ? (
-                    filteredMembers.map((member) => (
-                        <TableRow key={member.id}>
-                        <TableCell>
-                            <div className="flex items-center gap-3">
-                            <Avatar>
-                                <AvatarImage
-                                src={member.profileImageUrl || `https://picsum.photos/seed/${member.id}/40/40`}
-                                alt={`${member.firstName} ${member.lastName}`}
-                                />
-                                <AvatarFallback>
-                                {member.firstName?.charAt(0)}
-                                {member.lastName?.charAt(0)}
-                                </AvatarFallback>
-                            </Avatar>
-                            <span className="font-medium">{`${member.firstName || ''} ${member.lastName || ''}`}</span>
-                            </div>
-                        </TableCell>
-                        <TableCell>
-                            <div className="flex flex-col gap-1 text-sm">
-                            {member.phone && (
-                                <div className="flex items-center gap-2">
-                                <Phone className="h-3 w-3 text-muted-foreground" />
-                                <span>{member.phone}</span>
-                                </div>
-                            )}
-                            <div className="flex items-center gap-2">
-                                <Mail className="h-3 w-3 text-muted-foreground" />
-                                <span>{member.email}</span>
-                            </div>
-                            </div>
-                        </TableCell>
-                        <TableCell>
-                            <div className="flex flex-wrap gap-1">
-                            {getGroupNames(member.groupIds).map((name) => (
-                                <Badge key={name} variant="secondary">
-                                {name}
-                                </Badge>
+             <Dialog>
+                {isLoading ? (
+                     <div className="text-center h-24 flex items-center justify-center">
+                        <Loader2 className="h-8 w-8 animate-spin" />
+                    </div>
+                ) : filteredMembers.length > 0 ? (
+                <>
+                    <div className="hidden md:block">
+                        <Table>
+                        <TableHeader>
+                            <TableRow>
+                            <TableHead>Name</TableHead>
+                            <TableHead>Contact</TableHead>
+                            <TableHead>Group</TableHead>
+                            <TableHead>Date Joined</TableHead>
+                            <TableHead>Status</TableHead>
+                            <TableHead className="text-right">Actions</TableHead>
+                            </TableRow>
+                        </TableHeader>
+                        <TableBody>
+                            {filteredMembers.map((member) => (
+                                <TableRow key={member.id}>
+                                <TableCell>
+                                    <div className="flex items-center gap-3">
+                                    <Avatar>
+                                        <AvatarImage
+                                        src={member.profileImageUrl || `https://picsum.photos/seed/${member.id}/40/40`}
+                                        alt={`${member.firstName} ${member.lastName}`}
+                                        />
+                                        <AvatarFallback>
+                                        {member.firstName?.charAt(0)}
+                                        {member.lastName?.charAt(0)}
+                                        </AvatarFallback>
+                                    </Avatar>
+                                    <span className="font-medium">{`${member.firstName || ''} ${member.lastName || ''}`}</span>
+                                    </div>
+                                </TableCell>
+                                <TableCell>
+                                    <div className="flex flex-col gap-1 text-sm">
+                                    {member.phone && (
+                                        <div className="flex items-center gap-2">
+                                        <Phone className="h-3 w-3 text-muted-foreground" />
+                                        <span>{member.phone}</span>
+                                        </div>
+                                    )}
+                                    <div className="flex items-center gap-2">
+                                        <Mail className="h-3 w-3 text-muted-foreground" />
+                                        <span>{member.email}</span>
+                                    </div>
+                                    </div>
+                                </TableCell>
+                                <TableCell>
+                                    <div className="flex flex-wrap gap-1">
+                                    {getGroupNames(member.groupIds).map((name) => (
+                                        <Badge key={name} variant="secondary">
+                                        {name}
+                                        </Badge>
+                                    ))}
+                                    </div>
+                                </TableCell>
+                                <TableCell>
+                                    {member.dateJoined?.toDate
+                                    ? member.dateJoined.toDate().toLocaleDateString()
+                                    : member.dateJoined
+                                    ? new Date(member.dateJoined).toLocaleDateString()
+                                    : 'N/A'}
+                                </TableCell>
+                                <TableCell>
+                                    <Badge
+                                    variant={
+                                        member.status === 'active' ? 'default' : 'secondary'
+                                    }
+                                    >
+                                    {member.status}
+                                    </Badge>
+                                </TableCell>
+                                <TableCell className="text-right">
+                                    <DropdownMenu>
+                                        <DropdownMenuTrigger asChild>
+                                            <Button variant="ghost" className="h-8 w-8 p-0">
+                                                <span className="sr-only">Open menu</span>
+                                                <MoreHorizontal className="h-4 w-4" />
+                                            </Button>
+                                        </DropdownMenuTrigger>
+                                        <DropdownMenuContent align="end">
+                                            <DialogTrigger asChild>
+                                                <DropdownMenuItem onSelect={() => setViewingMember(member)}>
+                                                    <User className="mr-2 h-4 w-4" /> View Details
+                                                </DropdownMenuItem>
+                                            </DialogTrigger>
+                                            <MemberFormDialog member={member} groups={groups || []} onSave={refetchMembers} trigger={
+                                                <DropdownMenuItem onSelect={(e) => e.preventDefault()}>
+                                                    <Pencil className="mr-2 h-4 w-4" /> Edit
+                                                </DropdownMenuItem>}
+                                            />
+                                            <SendSmsDialog member={member} />
+                                            <DropdownMenuSeparator />
+                                            <DeleteMemberDialog memberId={member.id} onDeleted={refetchMembers} />
+                                        </DropdownMenuContent>
+                                    </DropdownMenu>
+                                </TableCell>
+                                </TableRow>
                             ))}
-                            </div>
-                        </TableCell>
-                        <TableCell>
-                            {member.dateJoined?.toDate
-                            ? member.dateJoined.toDate().toLocaleDateString()
-                            : member.dateJoined
-                            ? new Date(member.dateJoined).toLocaleDateString()
-                            : 'N/A'}
-                        </TableCell>
-                        <TableCell>
-                            <Badge
-                            variant={
-                                member.status === 'active' ? 'default' : 'secondary'
-                            }
-                            >
-                            {member.status}
-                            </Badge>
-                        </TableCell>
-                        <TableCell className="text-right">
-                            <DropdownMenu>
-                                <DropdownMenuTrigger asChild>
-                                    <Button variant="ghost" className="h-8 w-8 p-0">
-                                        <span className="sr-only">Open menu</span>
-                                        <MoreHorizontal className="h-4 w-4" />
-                                    </Button>
-                                </DropdownMenuTrigger>
-                                <DropdownMenuContent align="end">
-                                    <DialogTrigger asChild>
-                                        <DropdownMenuItem onSelect={() => setViewingMember(member)}>
-                                            <User className="mr-2 h-4 w-4" /> View Details
-                                        </DropdownMenuItem>
-                                    </DialogTrigger>
-                                    <MemberFormDialog member={member} groups={groups || []} onSave={refetchMembers} />
-                                    <SendSmsDialog member={member} />
-                                    <DropdownMenuSeparator />
-                                    <DeleteMemberDialog memberId={member.id} onDeleted={refetchMembers} />
-                                </DropdownMenuContent>
-                            </DropdownMenu>
-                        </TableCell>
-                        </TableRow>
-                    ))
-                    ) : (
-                    <TableRow>
-                        <TableCell colSpan={6} className="text-center h-24">
-                        No members found.
-                        </TableCell>
-                    </TableRow>
-                    )}
-                </TableBody>
-                </Table>
+                        </TableBody>
+                        </Table>
+                    </div>
+                     <div className="grid md:hidden grid-cols-1 sm:grid-cols-2 gap-4">
+                        {filteredMembers.map((member) => (
+                            <MemberCard 
+                                key={member.id} 
+                                member={member} 
+                                getGroupNames={getGroupNames}
+                                onView={() => setViewingMember(member)}
+                                onEdit={() => setEditingMember(member)}
+                                onDelete={() => setDeletingMemberId(member.id)}
+                            />
+                        ))}
+                    </div>
+                    {editingMember && 
+                        <MemberFormDialog 
+                            member={editingMember} 
+                            groups={groups || []} 
+                            onSave={() => { refetchMembers(); setEditingMember(null); }} 
+                            trigger={<div/>}
+                        />
+                    }
+                </>
+                ) : (
+                    <div className="text-center h-24 flex items-center justify-center">
+                        <p>No members found.</p>
+                    </div>
+                )}
                 {viewingMember && <ViewMemberDialog member={viewingMember} groups={groups || []} />}
             </Dialog>
-          </div>
         </CardContent>
       </Card>
     </div>

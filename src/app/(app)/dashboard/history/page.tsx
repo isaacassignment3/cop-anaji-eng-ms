@@ -52,6 +52,26 @@ type User = {
     displayName: string;
 }
 
+function MessageCard({ msg, getSenderInitial, getSenderName }: { msg: SmsMessage, getSenderInitial: (id: string) => string, getSenderName: (id: string) => string}) {
+    return (
+        <Card>
+            <CardContent className="p-4 space-y-3">
+                <p className="text-sm text-muted-foreground truncate">{msg.content}</p>
+                <div className="flex justify-between items-center text-xs text-muted-foreground">
+                    <div className="flex items-center gap-2">
+                        <Users className="h-4 w-4" />
+                        <span>{msg.recipientCount} recipients</span>
+                    </div>
+                     <Badge variant={msg.status === 'sent' ? 'default' : 'destructive'}>{msg.status}</Badge>
+                </div>
+                 <div className="text-xs text-muted-foreground">
+                    Sent on {msg.sentAt?.toDate ? format(msg.sentAt.toDate(), 'dd/MM/yy HH:mm') : 'N/A'} by {getSenderName(msg.senderId)}
+                 </div>
+            </CardContent>
+        </Card>
+    );
+}
+
 export default function HistoryPage() {
   const [search, setSearch] = useState('');
   const firestore = useFirestore();
@@ -100,66 +120,71 @@ export default function HistoryPage() {
           </div>
         </CardHeader>
         <CardContent>
-          <div className="overflow-x-auto">
-            <Table>
-              <TableHeader>
-                <TableRow>
-                  <TableHead>Message</TableHead>
-                  <TableHead>Recipients</TableHead>
-                  <TableHead>Groups</TableHead>
-                  <TableHead>Sent By</TableHead>
-                  <TableHead>Date</TableHead>
-                  <TableHead>Status</TableHead>
-                </TableRow>
-              </TableHeader>
-              <TableBody>
-                {isLoading ? (
-                  <TableRow><TableCell colSpan={6} className="text-center h-40"><Loader2 className="h-8 w-8 animate-spin mx-auto" /></TableCell></TableRow>
-                ) : filteredMessages.length > 0 ? (
-                  filteredMessages.map(msg => (
-                    <TableRow key={msg.id}>
-                      <TableCell className="max-w-xs">
-                        <p className="truncate font-medium">{msg.content}</p>
-                      </TableCell>
-                       <TableCell>
-                        <div className="flex items-center gap-2">
-                           <Users className="h-4 w-4 text-muted-foreground"/> {msg.recipientCount}
-                        </div>
-                      </TableCell>
-                      <TableCell>
-                        <div className="flex flex-wrap gap-1">
-                          {msg.groupNames.map(name => <Badge key={name} variant="secondary">{name}</Badge>)}
-                        </div>
-                      </TableCell>
-                       <TableCell>
-                        <div className="flex items-center gap-2">
-                            <Avatar className="h-6 w-6">
-                                <AvatarFallback>{getSenderInitial(msg.senderId)}</AvatarFallback>
-                            </Avatar>
-                            <span>{getSenderName(msg.senderId)}</span>
-                        </div>
-                      </TableCell>
-                      <TableCell>
-                        <div className="flex items-center gap-2">
-                            <Calendar className="h-4 w-4 text-muted-foreground"/>
-                            {msg.sentAt?.toDate ? format(msg.sentAt.toDate(), 'dd/MM/yyyy HH:mm') : 'N/A'}
-                        </div>
-                      </TableCell>
-                       <TableCell>
-                        <Badge variant={msg.status === 'sent' ? 'default' : 'destructive'}>{msg.status}</Badge>
-                      </TableCell>
-                    </TableRow>
-                  ))
-                ) : (
-                  <TableRow><TableCell colSpan={6} className="text-center h-40">No messages found.</TableCell></TableRow>
-                )}
-              </TableBody>
-            </Table>
-          </div>
+          {isLoading ? (
+             <div className="text-center h-40 flex items-center justify-center"><Loader2 className="h-8 w-8 animate-spin mx-auto" /></div>
+          ) : filteredMessages.length > 0 ? (
+            <>
+                <div className="hidden md:block">
+                    <Table>
+                    <TableHeader>
+                        <TableRow>
+                        <TableHead>Message</TableHead>
+                        <TableHead>Recipients</TableHead>
+                        <TableHead>Groups</TableHead>
+                        <TableHead>Sent By</TableHead>
+                        <TableHead>Date</TableHead>
+                        <TableHead>Status</TableHead>
+                        </TableRow>
+                    </TableHeader>
+                    <TableBody>
+                        {filteredMessages.map(msg => (
+                            <TableRow key={msg.id}>
+                            <TableCell className="max-w-xs">
+                                <p className="truncate font-medium">{msg.content}</p>
+                            </TableCell>
+                            <TableCell>
+                                <div className="flex items-center gap-2">
+                                <Users className="h-4 w-4 text-muted-foreground"/> {msg.recipientCount}
+                                </div>
+                            </TableCell>
+                            <TableCell>
+                                <div className="flex flex-wrap gap-1">
+                                {msg.groupNames.map(name => <Badge key={name} variant="secondary">{name}</Badge>)}
+                                </div>
+                            </TableCell>
+                            <TableCell>
+                                <div className="flex items-center gap-2">
+                                    <Avatar className="h-6 w-6">
+                                        <AvatarFallback>{getSenderInitial(msg.senderId)}</AvatarFallback>
+                                    </Avatar>
+                                    <span>{getSenderName(msg.senderId)}</span>
+                                </div>
+                            </TableCell>
+                            <TableCell>
+                                <div className="flex items-center gap-2">
+                                    <Calendar className="h-4 w-4 text-muted-foreground"/>
+                                    {msg.sentAt?.toDate ? format(msg.sentAt.toDate(), 'dd/MM/yyyy HH:mm') : 'N/A'}
+                                </div>
+                            </TableCell>
+                            <TableCell>
+                                <Badge variant={msg.status === 'sent' ? 'default' : 'destructive'}>{msg.status}</Badge>
+                            </TableCell>
+                            </TableRow>
+                        ))}
+                    </TableBody>
+                    </Table>
+                </div>
+                <div className="grid md:hidden grid-cols-1 sm:grid-cols-2 gap-4">
+                    {filteredMessages.map(msg => (
+                        <MessageCard key={msg.id} msg={msg} getSenderInitial={getSenderInitial} getSenderName={getSenderName} />
+                    ))}
+                </div>
+            </>
+          ) : (
+            <div className="text-center h-40 flex items-center justify-center"><p>No messages found.</p></div>
+          )}
         </CardContent>
       </Card>
     </div>
   );
 }
-
-    
