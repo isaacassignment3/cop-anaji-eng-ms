@@ -13,9 +13,8 @@ import {
   Mail,
   Loader2,
   ChevronDown,
-  ChevronUp,
 } from 'lucide-react';
-import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
+import { Avatar, AvatarImage, AvatarFallback } from '@/components/ui/avatar';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import {
@@ -66,7 +65,6 @@ import {
 } from '@/firebase';
 import { collection, doc, serverTimestamp } from 'firebase/firestore';
 import { useToast } from '@/hooks/use-toast';
-import { Textarea } from '@/components/ui/textarea';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 import { Checkbox } from '@/components/ui/checkbox';
 
@@ -172,10 +170,16 @@ function MemberFormDialog({
     e.preventDefault();
     setIsSubmitting(true);
     
-    const { emergencyContact_fullName, emergencyContact_relationship, emergencyContact_phone, ...memberData } = formData;
+    const { 
+        emergencyContact_fullName, 
+        emergencyContact_relationship, 
+        emergencyContact_phone, 
+        ...memberData 
+    } = formData;
     
-    const dataToSave: Partial<Member> = {
+    const dataToSave: Partial<Omit<Member, 'id'>> & { groupIds: string[] } = {
         ...memberData,
+        groupIds: formData.groupIds, // Ensure groupIds is correctly passed
         emergencyContact: {
             fullName: emergencyContact_fullName,
             relationship: emergencyContact_relationship,
@@ -606,6 +610,7 @@ export default function MembersPage() {
                           <Avatar>
                             <AvatarImage
                               src={member.profileImageUrl || `https://picsum.photos/seed/${member.id}/40/40`}
+                              alt={`${member.firstName} ${member.lastName}`}
                             />
                             <AvatarFallback>
                               {member.firstName?.charAt(0)}
@@ -686,4 +691,3 @@ export default function MembersPage() {
     </div>
   );
 }
-    
