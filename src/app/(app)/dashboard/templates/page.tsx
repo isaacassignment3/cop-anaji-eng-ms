@@ -46,6 +46,7 @@ import {
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
+import Link from 'next/link';
 
 type SmsTemplate = {
   id: string;
@@ -241,7 +242,9 @@ export default function TemplatesPage() {
                 <p className="text-sm text-muted-foreground line-clamp-4">{template.content}</p>
               </CardContent>
               <CardFooter>
-                  <Button variant="secondary" className="w-full">Use Template</Button>
+                  <Button asChild variant="secondary" className="w-full">
+                    <Link href="/dashboard/compose">Use Template</Link>
+                  </Button>
               </CardFooter>
             </Card>
           ))}
@@ -262,5 +265,3 @@ export default function TemplatesPage() {
     </div>
   );
 }
-
-    
