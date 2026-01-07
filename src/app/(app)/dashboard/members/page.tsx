@@ -257,7 +257,7 @@ function MemberForm({
   const years = Array.from({ length: 100 }, (_, i) => currentYear - i);
 
   return (
-    <form onSubmit={handleSubmit} className="flex flex-col h-full">
+    <form onSubmit={handleSubmit} className="flex flex-col h-full overflow-hidden">
         <DialogHeader className="p-4 border-b shrink-0">
           <DialogTitle>{member ? 'Edit Member' : 'Add New Member'}</DialogTitle>
           <DialogDescription>
