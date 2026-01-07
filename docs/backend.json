@@ -350,6 +350,26 @@
         "status": { "type": "string", "enum": ["sent", "failed", "pending"], "description": "The status of the bulk message dispatch." }
       },
       "required": ["id", "content", "sentAt", "senderId", "recipientCount", "status"]
+    },
+    "SmsSettings": {
+      "title": "SMS Settings",
+      "type": "object",
+      "description": "Stores API credentials for the SMS provider (Hubtel).",
+      "properties": {
+        "clientId": {
+          "type": "string",
+          "description": "The Client ID for the Hubtel SMS API."
+        },
+        "clientSecret": {
+          "type": "string",
+          "description": "The Client Secret for the Hubtel SMS API."
+        },
+        "senderId": {
+          "type": "string",
+          "description": "The approved Sender ID for sending SMS via Hubtel."
+        }
+      },
+      "required": ["clientId", "clientSecret", "senderId"]
     }
   },
   "auth": {
@@ -521,10 +541,17 @@
           "description": "Stores a log of sent SMS messages. All authenticated users can read for now.",
           "params": [{ "name": "messageId", "description": "The unique ID for the sent message log." }]
         }
+      },
+      {
+        "path": "/settings/sms",
+        "definition": {
+          "entityName": "SmsSettings",
+          "schema": { "$ref": "#/backend/entities/SmsSettings" },
+          "description": "Stores a single document with the Hubtel SMS API credentials. Only authenticated users can manage these settings.",
+          "singleton": true
+        }
       }
     ],
     "reasoning": "The Firestore structure is designed to optimize for security, scalability, and ease of querying, while adhering to the principle of Authorization Independence. Path-based ownership is used where applicable to simplify security rules. Denormalization is used to avoid `get()` calls in security rules.\n\n*   **/users/{userId}**: Stores user profiles.  Authorization: Only the user can read/write their own profile.\n*   **/themes/{themeId}**: Stores themes.  Authorization: Publicly readable.  Write access may be restricted to admins (roles to be implemented later, for now, no write).\n*   **/themes/{themeId}/lessons/{lessonId}**: Stores lessons associated with a theme. Includes denormalized `themeId` for authorization independence. Authorization: Publicly readable.  Write access may be restricted to admins.\n*   **/lessons/{lessonId}/quizzes/{quizId}**: Stores quizzes associated with a lesson. Includes denormalized `lessonId` for authorization independence. Authorization: Publicly readable.  Write access may be restricted to admins.\n*   **/quizzes/{quizId}/questions/{questionId}**: Stores questions associated with a quiz. Includes denormalized `quizId` for authorization independence. Authorization: Publicly readable.  Write access may be restricted to admins.\n*   **/users/{userId}/progress/{progressId}**: Stores user progress. Authorization: Only the user can read/write their own progress.\n*   **/groups/{groupId}**: Stores groups. All authenticated users can read. Writes are currently restricted, but could be opened to specific roles later."
   }
 }
-
-    
