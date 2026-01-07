@@ -1,7 +1,7 @@
 'use client';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
-import { ArrowUpRight, MessageSquare, Users, CalendarCheck, TrendingUp, Users2, Send, Calendar as CalendarIcon, FileText, Settings2, History, Contact, Smile, Milestone, Pencil, Loader2 } from 'lucide-react';
+import { Users, Users2, Send, TrendingUp, Loader2, MessageSquare, UserPlus, Group, Activity } from 'lucide-react';
 import Link from 'next/link';
 import Image from 'next/image';
 import { useCollection, useFirestore, useMemoFirebase } from '@/firebase';
@@ -20,32 +20,133 @@ type Member = {
 type Group = {
   id: string;
   name: string;
+  createdAt: any;
 };
+
+type SmsMessage = {
+    id: string;
+    content: string;
+    sentAt: any;
+    recipientCount: number;
+}
+
+type ActivityItem = {
+    id: string;
+    type: 'new-member' | 'new-group' | 'sms-sent';
+    timestamp: any;
+    data: any;
+}
 
 
 export default function DashboardPage() {
   const firestore = useFirestore();
 
   const membersQuery = useMemoFirebase(
-    () => query(collection(firestore, 'users'), orderBy('dateJoined', 'desc')),
+    () => query(collection(firestore, 'users'), orderBy('dateJoined', 'desc'), limit(5)),
     [firestore]
   );
   const { data: members, isLoading: membersLoading } = useCollection<Member>(membersQuery);
 
   const groupsQuery = useMemoFirebase(
-    () => collection(firestore, 'groups'),
+    () => query(collection(firestore, 'groups'), orderBy('createdAt', 'desc'), limit(5)),
     [firestore]
   );
   const { data: groups, isLoading: groupsLoading } = useCollection<Group>(groupsQuery);
   
-  const isLoading = membersLoading || groupsLoading;
+  const smsHistoryQuery = useMemoFirebase(
+    () => query(collection(firestore, 'smsHistory'), orderBy('sentAt', 'desc'), limit(5)),
+    [firestore]
+  );
+  const { data: smsHistory, isLoading: smsLoading } = useCollection<SmsMessage>(smsHistoryQuery);
+  
+  const isLoading = membersLoading || groupsLoading || smsLoading;
 
   const activeMembersCount = useMemo(
     () => members?.filter((m) => m.status === 'active').length || 0,
     [members]
   );
   
-  const recentMembers = members?.slice(0, 2) || [];
+  const allActivities = useMemo(() => {
+    const activities: ActivityItem[] = [];
+
+    if (members) {
+        members.forEach(member => activities.push({
+            id: `member-${member.id}`,
+            type: 'new-member',
+            timestamp: member.dateJoined,
+            data: member
+        }));
+    }
+    if (groups) {
+        groups.forEach(group => activities.push({
+            id: `group-${group.id}`,
+            type: 'new-group',
+            timestamp: group.createdAt,
+            data: group
+        }));
+    }
+    if (smsHistory) {
+        smsHistory.forEach(sms => activities.push({
+            id: `sms-${sms.id}`,
+            type: 'sms-sent',
+            timestamp: sms.sentAt,
+            data: sms
+        }));
+    }
+
+    // Sort by timestamp descending
+    activities.sort((a, b) => {
+        const timeA = a.timestamp?.toDate ? a.timestamp.toDate().getTime() : 0;
+        const timeB = b.timestamp?.toDate ? b.timestamp.toDate().getTime() : 0;
+        return timeB - timeA;
+    });
+
+    return activities.slice(0, 5); // Get top 5 recent activities
+
+  }, [members, groups, smsHistory]);
+  
+  const renderActivity = (activity: ActivityItem) => {
+    const timeAgo = activity.timestamp?.toDate ? formatDistanceToNow(activity.timestamp.toDate(), { addSuffix: true }) : '';
+
+    switch(activity.type) {
+        case 'new-member':
+            return (
+                <div key={activity.id} className="flex items-center gap-4">
+                    <div className="bg-secondary p-3 rounded-full"><UserPlus className="h-5 w-5 text-primary"/></div>
+                    <div>
+                        <p className="font-semibold">New Member Added</p>
+                        <p className="text-sm text-muted-foreground">{activity.data.firstName} {activity.data.lastName} joined the system.</p>
+                    </div>
+                    <p className="text-sm text-muted-foreground ml-auto whitespace-nowrap">{timeAgo}</p>
+                </div>
+            )
+        case 'new-group':
+            return (
+                 <div key={activity.id} className="flex items-center gap-4">
+                    <div className="bg-secondary p-3 rounded-full"><Group className="h-5 w-5 text-primary"/></div>
+                    <div>
+                        <p className="font-semibold">New Group Created</p>
+                        <p className="text-sm text-muted-foreground">The "{activity.data.name}" group was formed.</p>
+                    </div>
+                    <p className="text-sm text-muted-foreground ml-auto whitespace-nowrap">{timeAgo}</p>
+                </div>
+            )
+        case 'sms-sent':
+            return (
+                 <div key={activity.id} className="flex items-center gap-4">
+                    <div className="bg-secondary p-3 rounded-full"><MessageSquare className="h-5 w-5 text-primary"/></div>
+                    <div>
+                        <p className="font-semibold">Bulk SMS Sent</p>
+                        <p className="text-sm text-muted-foreground">A message was sent to {activity.data.recipientCount} recipients.</p>
+                    </div>
+                    <p className="text-sm text-muted-foreground ml-auto whitespace-nowrap">{timeAgo}</p>
+                </div>
+            )
+        default:
+            return null;
+    }
+  }
+
 
   return (
     <div className="flex flex-col gap-8">
@@ -91,7 +192,7 @@ export default function DashboardPage() {
                 <Send className="h-4 w-4 text-muted-foreground" />
             </CardHeader>
             <CardContent>
-                <div className="text-2xl font-bold">0</div>
+                <div className="text-2xl font-bold">{smsHistory?.length || 0}</div>
                 <p className="text-xs text-muted-foreground">Messages today</p>
             </CardContent>
             </Card>
@@ -131,21 +232,25 @@ export default function DashboardPage() {
             </div>
           </CardHeader>
           <CardContent>
-            <Button className="w-full">Get Started</Button>
+            <Button asChild className="w-full">
+                <Link href="/dashboard/compose">Get Started</Link>
+            </Button>
           </CardContent>
         </Card>
         <Card className="flex flex-col justify-between">
           <CardHeader>
             <div className="flex items-center gap-4">
-              <CalendarCheck className="h-8 w-8 text-primary" />
+              <Users className="h-8 w-8 text-primary" />
               <div>
-                <CardTitle>Mark Attendance</CardTitle>
-                <CardDescription>Create attendance session</CardDescription>
+                <CardTitle>Manage Groups</CardTitle>
+                <CardDescription>Create and manage ministry groups</CardDescription>
               </div>
             </div>
           </CardHeader>
           <CardContent>
-            <Button variant="secondary" className="w-full">Get Started</Button>
+            <Button asChild variant="secondary" className="w-full">
+                <Link href="/dashboard/groups">Get Started</Link>
+            </Button>
           </CardContent>
         </Card>
         <Card className="flex flex-col justify-between">
@@ -168,7 +273,7 @@ export default function DashboardPage() {
       
       <Card>
         <CardHeader>
-          <CardTitle>Recent Activity</CardTitle>
+          <CardTitle className="flex items-center gap-2"><Activity /> Recent Activity</CardTitle>
         </CardHeader>
         <CardContent>
           { isLoading ? (
@@ -176,22 +281,13 @@ export default function DashboardPage() {
                 <Loader2 className="h-8 w-8 animate-spin"/>
             </div>
           ) : (
-            <div className="space-y-4">
-                {recentMembers.length > 0 ? recentMembers.map(member => (
-                    <div key={member.id} className="flex justify-between items-center">
-                        <div>
-                            <p className="font-semibold">New Member Added</p>
-                            <p className="text-sm text-muted-foreground">{member.firstName} {member.lastName} joined the system</p>
-                        </div>
-                        <p className="text-sm text-muted-foreground">
-                            {member.dateJoined ? formatDistanceToNow(member.dateJoined.toDate(), { addSuffix: true }) : ''}
-                        </p>
-                    </div>
-                )) : <p className="text-sm text-muted-foreground text-center">No recent activity.</p>}
+            <div className="space-y-6">
+                {allActivities.length > 0 
+                    ? allActivities.map(activity => renderActivity(activity)) 
+                    : <p className="text-sm text-muted-foreground text-center py-10">No recent activity.</p>}
             </div>
           )}
         </CardContent>
       </Card>
     </div>
   );
-}
