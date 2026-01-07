@@ -258,15 +258,15 @@ function MemberForm({
 
   return (
     <form onSubmit={handleSubmit} className="flex flex-col h-full">
-      <DrawerHeader className="text-left sm:text-center p-4 border-b shrink-0">
-        <DrawerTitle>{member ? 'Edit Member' : 'Add New Member'}</DrawerTitle>
-        <DrawerDescription>
-          {member
-            ? 'Update the details for this member.'
-            : 'Enter the details for the new member.'}
-        </DrawerDescription>
-      </DrawerHeader>
-      <ScrollArea className="flex-grow">
+      <div className="p-4 border-b shrink-0">
+        <DialogHeader className="text-left sm:text-center">
+          <DialogTitle>{member ? 'Edit Member' : 'Add New Member'}</DialogTitle>
+          <DialogDescription>
+            {member ? 'Update the details for this member.' : 'Enter the details for the new member.'}
+          </DialogDescription>
+        </DialogHeader>
+      </div>
+      <ScrollArea className="flex-1 min-h-0">
         <div className="p-4">
           <div className="grid gap-6">
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
@@ -410,15 +410,18 @@ function MemberForm({
           </div>
         </div>
       </ScrollArea>
-      <DrawerFooter className="p-4 border-t shrink-0">
-        <Button variant="outline" onClick={onClose}>Cancel</Button>
-        <Button type="submit" disabled={isSubmitting}>
-          {isSubmitting ? <Loader2 className="animate-spin" /> : 'Save Member'}
-        </Button>
-      </DrawerFooter>
+      <div className="p-4 border-t shrink-0">
+        <DialogFooter>
+          <Button variant="outline" onClick={onClose}>Cancel</Button>
+          <Button type="submit" disabled={isSubmitting}>
+            {isSubmitting ? <Loader2 className="animate-spin" /> : 'Save Member'}
+          </Button>
+        </DialogFooter>
+      </div>
     </form>
   )
 }
+
 
 function MemberFormDialog({
   member,
@@ -443,7 +446,7 @@ function MemberFormDialog({
     return (
       <Drawer open={open} onOpenChange={setOpen}>
         <DrawerTrigger asChild>{trigger}</DrawerTrigger>
-        <DrawerContent className="max-h-[90vh]">
+        <DrawerContent className="max-h-[90vh] flex flex-col">
           <MemberForm member={member} groups={groups} onSave={handleSave} onClose={() => setOpen(false)} />
         </DrawerContent>
       </Drawer>
@@ -453,7 +456,7 @@ function MemberFormDialog({
   return (
     <Dialog open={open} onOpenChange={setOpen}>
       <DialogTrigger asChild>{trigger}</DialogTrigger>
-      <DialogContent className="max-w-3xl p-0">
+      <DialogContent className="max-w-3xl p-0 max-h-[90vh] flex flex-col">
          <MemberForm member={member} groups={groups} onSave={handleSave} onClose={() => setOpen(false)} />
       </DialogContent>
     </Dialog>
@@ -576,7 +579,7 @@ function ViewMemberDialog({ open, onOpenChange, member, groups }: { open: boolea
                     <div className="p-4 border rounded-lg space-y-2 text-sm">
                         <p><strong>Name:</strong> {member.emergencyContact?.fullName || 'N/A'}</p>
                         <p><strong>Relationship:</strong> {member.emergencyContact?.relationship || 'N/A'}</p>
-                        <p><strong>Phone:</strong> {member.emergencyContact?.phone || 'N/A'}</p>
+                        <p><strong>Phone:</strong> {member.emergencyContact?.phone || 'NA'}</p>
                     </div>
                 </div>
             </div>
