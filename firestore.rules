@@ -140,8 +140,21 @@ service cloud.firestore {
      * @principle Allows for group discovery and management by all authenticated users.
      */
     match /groups/{groupId} {
-      allow get, create, update, delete: if isSignedIn();
-      allow list: if isSignedIn();
+      allow read, list, write: if isSignedIn();
+    }
+    
+    // --------------------------------------------------------------------------------
+    // Attendance Rules (/attendance)
+    // --------------------------------------------------------------------------------
+
+    /**
+     * @description Manages attendance sessions.
+     * @path /attendance/{sessionId}
+     * @allow (read, write) Any authenticated user can manage attendance for now.
+     * @principle Allows any authenticated user to create, update, and view attendance sessions.
+     */
+    match /attendance/{sessionId} {
+      allow read, write: if isSignedIn();
     }
 
 
@@ -240,5 +253,3 @@ service cloud.firestore {
     }
   }
 }
-
-    

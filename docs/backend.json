@@ -306,6 +306,23 @@
         "description",
         "createdAt"
       ]
+    },
+    "AttendanceSession": {
+      "title": "Attendance Session",
+      "type": "object",
+      "description": "Represents a single attendance session for a meeting, service, or event.",
+      "properties": {
+        "id": { "type": "string", "description": "Unique identifier for the session." },
+        "name": { "type": "string", "description": "Name of the session (e.g., 'Sunday Service', 'Mid-week Bible Study')." },
+        "date": { "type": "string", "format": "date-time", "description": "The date and time of the session." },
+        "type": { "type": "string", "description": "Type of session.", "enum": ["Meeting", "Service", "Event"]},
+        "groupId": { "type": "string", "description": "ID of the group this session is for. Can be 'all' for all members." },
+        "status": { "type": "string", "enum": ["active", "completed"], "description": "The current status of the session." },
+        "createdBy": { "type": "string", "description": "User ID of the person who created the session." },
+        "creatorName": { "type": "string", "description": "Display name of the creator." },
+        "attendeeIds": { "type": "array", "items": { "type": "string" }, "description": "Array of user IDs of members who attended." }
+      },
+      "required": ["id", "name", "date", "type", "groupId", "status", "createdBy"]
     }
   },
   "auth": {
@@ -443,9 +460,24 @@
             }
           ]
         }
+      },
+       {
+        "path": "/attendance/{sessionId}",
+        "definition": {
+          "entityName": "AttendanceSession",
+          "schema": {
+            "$ref": "#/backend/entities/AttendanceSession"
+          },
+          "description": "Stores attendance sessions. All authenticated users can read and write.",
+          "params": [
+            {
+              "name": "sessionId",
+              "description": "The unique identifier for the attendance session."
+            }
+          ]
+        }
       }
     ],
     "reasoning": "The Firestore structure is designed to optimize for security, scalability, and ease of querying, while adhering to the principle of Authorization Independence. Path-based ownership is used where applicable to simplify security rules. Denormalization is used to avoid `get()` calls in security rules.\n\n*   **/users/{userId}**: Stores user profiles.  Authorization: Only the user can read/write their own profile.\n*   **/themes/{themeId}**: Stores themes.  Authorization: Publicly readable.  Write access may be restricted to admins (roles to be implemented later, for now, no write).\n*   **/themes/{themeId}/lessons/{lessonId}**: Stores lessons associated with a theme. Includes denormalized `themeId` for authorization independence. Authorization: Publicly readable.  Write access may be restricted to admins.\n*   **/lessons/{lessonId}/quizzes/{quizId}**: Stores quizzes associated with a lesson. Includes denormalized `lessonId` for authorization independence. Authorization: Publicly readable.  Write access may be restricted to admins.\n*   **/quizzes/{quizId}/questions/{questionId}**: Stores questions associated with a quiz. Includes denormalized `quizId` for authorization independence. Authorization: Publicly readable.  Write access may be restricted to admins.\n*   **/users/{userId}/progress/{progressId}**: Stores user progress. Authorization: Only the user can read/write their own progress.\n*   **/groups/{groupId}**: Stores groups. All authenticated users can read. Writes are currently restricted, but could be opened to specific roles later."
   }
 }
-    
