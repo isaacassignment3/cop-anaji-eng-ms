@@ -1,0 +1,211 @@
+/**
+ * Core Philosophy: This ruleset implements a hybrid security model tailored for an educational platform.
+ * It strictly enforces user ownership for private data while allowing public, read-only access to educational content.
+ *
+ * Data Structure: The data is segregated into two main categories:
+ * 1. User-Specific Data: All private user information, including profiles and progress, is nested under `/users/{userId}`. Access is locked down to the owner of that data tree.
+ * 2. Public Content: Educational materials like themes, lessons, quizzes, and questions are stored in top-level collections. This allows for efficient public querying and browsing.
+ *
+ * Key Security Decisions:
+ * - User Isolation: A user can ONLY read and write their own documents within `/users/{userId}`. They cannot see or modify any other user's data.
+ * - No User Enumeration: Listing documents in the top-level `/users` collection is explicitly disallowed to protect user privacy.
+ * - Public Content is Read-Only: All educational content (themes, lessons, etc.) is publicly readable by anyone, including unauthenticated users, to allow for content discovery.
+ * - Write-Protection on Public Content: All write operations (create, update, delete) on public content are disabled by default. This provides a secure-by-default posture, with the expectation that writes will later be restricted to administrative roles.
+ *
+ * Denormalization for Authorization: The rules rely on path-based authorization for user data (e.g., checking if `request.auth.uid == userId`). For writes, they validate that the document data contains a matching owner ID (`userId`) to ensure relational integrity without needing extra database reads.
+ *
+ * Structural Segregation: The separation of private user data (`/users`) from public content (`/themes`, `/lessons`, etc.) is a critical design choice. It makes rules for listing documents simple, secure, and performant, as no server-side filtering is required to protect private data from public queries.
+ */
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // --------------------------------------------------------------------------------
+    // Helper Functions
+    // --------------------------------------------------------------------------------
+
+    /**
+     * Verifies that a user is signed in.
+     */
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    /**
+     * Verifies that the currently signed-in user's UID matches the given userId.
+     * This is the primary function for enforcing data ownership.
+     */
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    /**
+     * Verifies ownership and ensures the document already exists.
+     * CRITICAL for all update and delete operations to prevent acting on non-existent data.
+     */
+    function isExistingOwner(userId) {
+      return isOwner(userId) && resource != null;
+    }
+
+    /**
+     * On create, validates that the user profile's internal 'id' field
+     * matches the document ID, ensuring relational consistency.
+     */
+    function isValidUserProfileData(userId) {
+      return request.resource.data.id == userId;
+    }
+
+    /**
+     * On update, ensures the user profile's internal 'id' field is immutable.
+     */
+    function isImmutableUserId() {
+      return request.resource.data.id == resource.data.id;
+    }
+
+    /**
+     * On create, validates that the progress document's internal 'userId'
+     * matches the owner's userId from the path.
+     */
+    function isValidUserProgressData(userId) {
+      return request.resource.data.userId == userId;
+    }
+
+    /**
+     * On update, ensures the progress document's internal 'userId' is immutable.
+     */
+    function isImmutableUserProgressOwner() {
+      return request.resource.data.userId == resource.data.userId;
+    }
+
+
+    // --------------------------------------------------------------------------------
+    // User Data Rules (/users)
+    // --------------------------------------------------------------------------------
+
+    /**
+     * @description Manages user profile documents.
+     * @path /users/{userId}
+     * @allow (create) A new user can create their own profile document. `auth.uid` must match `{userId}`.
+     * @allow (get, update, delete) An authenticated user can read, update, or delete their own profile.
+     * @deny (list) No one can list all users in the database.
+     * @deny (get, update, delete) A user cannot access another user's profile.
+     * @principle Restricts access to a user's own data tree and prevents user enumeration.
+     */
+    match /users/{userId} {
+      allow get: if isOwner(userId);
+      allow list: if false;
+      allow create: if isOwner(userId) && isValidUserProfileData(userId);
+      allow update: if isExistingOwner(userId) && isImmutableUserId();
+      allow delete: if isExistingOwner(userId);
+
+      /**
+       * @description Manages progress records for a specific user.
+       * @path /users/{userId}/progress/{progressId}
+       * @allow (create, list, get) An authenticated user can create and read their own progress records.
+       * @deny (create, list, get) A user cannot access another user's progress records.
+       * @principle Enforces document ownership within a user-specific subcollection.
+       */
+      match /progress/{progressId} {
+        allow get: if isOwner(userId);
+        allow list: if isOwner(userId);
+        allow create: if isOwner(userId) && isValidUserProgressData(userId);
+        allow update: if isExistingOwner(userId) && isImmutableUserProgressOwner();
+        allow delete: if isExistingOwner(userId);
+      }
+    }
+
+    // --------------------------------------------------------------------------------
+    // Public Content Rules (/themes, /lessons, /quizzes, /questions)
+    // --------------------------------------------------------------------------------
+
+    /**
+     * @description Manages themes, which are categories for lessons.
+     * @path /themes/{themeId}
+     * @allow (get, list) Anyone, including unauthenticated users, can read themes.
+     * @deny (create, update, delete) All write operations are disabled pending implementation of admin roles.
+     * @principle Provides public read access for shared content while securing it against unauthorized modification.
+     */
+    match /themes/{themeId} {
+      allow get: if true;
+      allow list: if true;
+      allow create: if false;
+      allow update: if false;
+      allow delete: if false;
+
+      /**
+       * @description Manages lessons, which are nested under a theme.
+       * @path /themes/{themeId}/lessons/{lessonId}
+       * @allow (get, list) Anyone can read lessons.
+       * @deny (create, update, delete) All write operations are disabled.
+       * @principle Inherits the public-read, write-protected model of its parent collection.
+       */
+      match /lessons/{lessonId} {
+        allow get: if true;
+        allow list: if true;
+        allow create: if false;
+        allow update: if false;
+        allow delete: if false;
+      }
+    }
+
+    /**
+     * @description Manages lessons as a top-level collection.
+     * @path /lessons/{lessonId}
+     * @allow (get, list) Anyone, including unauthenticated users, can read lessons.
+     * @deny (create, update, delete) All write operations are disabled pending implementation of admin roles.
+     * @principle Provides public read access for shared content while securing it against unauthorized modification.
+     */
+    match /lessons/{lessonId} {
+      allow get: if true;
+      allow list: if true;
+      allow create: if false;
+      allow update: if false;
+      allow delete: if false;
+
+      /**
+       * @description Manages quizzes, which are nested under a lesson.
+       * @path /lessons/{lessonId}/quizzes/{quizId}
+       * @allow (get, list) Anyone can read quizzes.
+       * @deny (create, update, delete) All write operations are disabled.
+       * @principle Inherits the public-read, write-protected model of its parent collection.
+       */
+      match /quizzes/{quizId} {
+        allow get: if true;
+        allow list: if true;
+        allow create: if false;
+        allow update: if false;
+        allow delete: if false;
+      }
+    }
+
+    /**
+     * @description Manages quizzes as a top-level collection.
+     * @path /quizzes/{quizId}
+     * @allow (get, list) Anyone, including unauthenticated users, can read quizzes.
+     * @deny (create, update, delete) All write operations are disabled pending implementation of admin roles.
+     * @principle Provides public read access for shared content while securing it against unauthorized modification.
+     */
+    match /quizzes/{quizId} {
+      allow get: if true;
+      allow list: if true;
+      allow create: if false;
+      allow update: if false;
+      allow delete: if false;
+
+      /**
+       * @description Manages questions, which are nested under a quiz.
+       * @path /quizzes/{quizId}/questions/{questionId}
+       * @allow (get, list) Anyone can read questions.
+       * @deny (create, update, delete) All write operations are disabled.
+       * @principle Inherits the public-read, write-protected model of its parent collection.
+       */
+      match /questions/{questionId} {
+        allow get: if true;
+        allow list: if true;
+        allow create: if false;
+        allow update: if false;
+        allow delete: if false;
+      }
+    }
+  }
+}

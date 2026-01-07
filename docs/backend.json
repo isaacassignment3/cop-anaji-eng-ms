@@ -1,0 +1,333 @@
+{
+  "entities": {
+    "User": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "title": "User",
+      "type": "object",
+      "description": "Represents a user of the Learnify platform.",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Unique identifier for the user."
+        },
+        "email": {
+          "type": "string",
+          "description": "Email address of the user.",
+          "format": "email"
+        },
+        "username": {
+          "type": "string",
+          "description": "Username of the user."
+        },
+        "registrationDate": {
+          "type": "string",
+          "description": "Date and time the user registered.",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "id",
+        "email",
+        "username",
+        "registrationDate"
+      ]
+    },
+    "Lesson": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "title": "Lesson",
+      "type": "object",
+      "description": "Represents a single lesson within the Learnify platform.",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Unique identifier for the lesson."
+        },
+        "title": {
+          "type": "string",
+          "description": "Title of the lesson."
+        },
+        "content": {
+          "type": "string",
+          "description": "The content of the lesson, could be text, HTML or a link to external content."
+        },
+        "themeId": {
+          "type": "string",
+          "description": "Reference to Theme. (Relationship: Theme 1:N Lesson)"
+        },
+        "order": {
+          "type": "number",
+          "description": "The order of which the lessons are displayed"
+        }
+      },
+      "required": [
+        "id",
+        "title",
+        "content",
+        "themeId",
+        "order"
+      ]
+    },
+    "Theme": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "title": "Theme",
+      "type": "object",
+      "description": "Represents a theme or category that lessons belong to.",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Unique identifier for the theme."
+        },
+        "name": {
+          "type": "string",
+          "description": "Name of the theme (e.g., 'Grammar', 'Vocabulary')."
+        },
+        "description": {
+          "type": "string",
+          "description": "A brief description of the theme."
+        }
+      },
+      "required": [
+        "id",
+        "name",
+        "description"
+      ]
+    },
+    "Quiz": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "title": "Quiz",
+      "type": "object",
+      "description": "Represents a quiz associated with a lesson.",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Unique identifier for the quiz."
+        },
+        "lessonId": {
+          "type": "string",
+          "description": "Reference to Lesson. (Relationship: Lesson 1:N Quiz)"
+        },
+        "questions": {
+          "type": "array",
+          "description": "Array of question IDs associated with the quiz.",
+          "items": {
+            "type": "string"
+          }
+        }
+      },
+      "required": [
+        "id",
+        "lessonId",
+        "questions"
+      ]
+    },
+    "Question": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "title": "Question",
+      "type": "object",
+      "description": "Represents a single question within a quiz.",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Unique identifier for the question."
+        },
+        "quizId": {
+          "type": "string",
+          "description": "Reference to Quiz. (Relationship: Quiz 1:N Question)"
+        },
+        "type": {
+          "type": "string",
+          "description": "Type of question (e.g., 'multiple choice', 'short answer')."
+        },
+        "text": {
+          "type": "string",
+          "description": "The actual question text."
+        },
+        "correctAnswer": {
+          "type": "string",
+          "description": "The correct answer to the question. Stored as a string for versatility."
+        },
+        "options": {
+          "type": "array",
+          "description": "Array of possible answer options (for multiple choice questions).",
+          "items": {
+            "type": "string"
+          }
+        }
+      },
+      "required": [
+        "id",
+        "quizId",
+        "type",
+        "text",
+        "correctAnswer"
+      ]
+    },
+    "UserProgress": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "title": "UserProgress",
+      "type": "object",
+      "description": "Represents a user's progress within a specific lesson or quiz.",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Unique identifier for the user progress entry."
+        },
+        "userId": {
+          "type": "string",
+          "description": "Reference to User. (Relationship: User 1:N UserProgress)"
+        },
+        "lessonId": {
+          "type": "string",
+          "description": "Reference to Lesson. (Relationship: Lesson 1:N UserProgress)"
+        },
+        "quizId": {
+          "type": "string",
+          "description": "Reference to Quiz. (Relationship: Quiz 1:N UserProgress). Can be null if progress is not quiz related."
+        },
+        "lastAccessed": {
+          "type": "string",
+          "description": "Timestamp of the last time the user accessed the lesson/quiz.",
+          "format": "date-time"
+        },
+        "completed": {
+          "type": "boolean",
+          "description": "Indicates if the user has completed the lesson/quiz."
+        },
+        "score": {
+          "type": "number",
+          "description": "Score obtained by the user on the quiz (if applicable)."
+        }
+      },
+      "required": [
+        "id",
+        "userId",
+        "lessonId",
+        "lastAccessed",
+        "completed"
+      ]
+    }
+  },
+  "auth": {
+    "providers": [
+      "password",
+      "anonymous"
+    ]
+  },
+  "firestore": {
+    "structure": [
+      {
+        "path": "/users/{userId}",
+        "definition": {
+          "entityName": "User",
+          "schema": {
+            "$ref": "#/backend/entities/User"
+          },
+          "description": "Stores user profiles. Only the user can read/write their own profile.",
+          "params": [
+            {
+              "name": "userId",
+              "description": "The unique identifier for the user."
+            }
+          ]
+        }
+      },
+      {
+        "path": "/themes/{themeId}",
+        "definition": {
+          "entityName": "Theme",
+          "schema": {
+            "$ref": "#/backend/entities/Theme"
+          },
+          "description": "Stores themes. Publicly readable. Write access may be restricted to admins.",
+          "params": [
+            {
+              "name": "themeId",
+              "description": "The unique identifier for the theme."
+            }
+          ]
+        }
+      },
+      {
+        "path": "/themes/{themeId}/lessons/{lessonId}",
+        "definition": {
+          "entityName": "Lesson",
+          "schema": {
+            "$ref": "#/backend/entities/Lesson"
+          },
+          "description": "Stores lessons associated with a theme. Includes denormalized 'themeId' for authorization independence. Publicly readable. Write access may be restricted to admins.",
+          "params": [
+            {
+              "name": "themeId",
+              "description": "The unique identifier for the theme."
+            },
+            {
+              "name": "lessonId",
+              "description": "The unique identifier for the lesson."
+            }
+          ]
+        }
+      },
+      {
+        "path": "/lessons/{lessonId}/quizzes/{quizId}",
+        "definition": {
+          "entityName": "Quiz",
+          "schema": {
+            "$ref": "#/backend/entities/Quiz"
+          },
+          "description": "Stores quizzes associated with a lesson. Includes denormalized 'lessonId' for authorization independence. Publicly readable. Write access may be restricted to admins.",
+          "params": [
+            {
+              "name": "lessonId",
+              "description": "The unique identifier for the lesson."
+            },
+            {
+              "name": "quizId",
+              "description": "The unique identifier for the quiz."
+            }
+          ]
+        }
+      },
+      {
+        "path": "/quizzes/{quizId}/questions/{questionId}",
+        "definition": {
+          "entityName": "Question",
+          "schema": {
+            "$ref": "#/backend/entities/Question"
+          },
+          "description": "Stores questions associated with a quiz. Includes denormalized 'quizId' for authorization independence. Publicly readable. Write access may be restricted to admins.",
+          "params": [
+            {
+              "name": "quizId",
+              "description": "The unique identifier for the quiz."
+            },
+            {
+              "name": "questionId",
+              "description": "The unique identifier for the question."
+            }
+          ]
+        }
+      },
+      {
+        "path": "/users/{userId}/progress/{progressId}",
+        "definition": {
+          "entityName": "UserProgress",
+          "schema": {
+            "$ref": "#/backend/entities/UserProgress"
+          },
+          "description": "Stores user progress. Only the user can read/write their own progress.",
+          "params": [
+            {
+              "name": "userId",
+              "description": "The unique identifier for the user."
+            },
+            {
+              "name": "progressId",
+              "description": "The unique identifier for the user progress."
+            }
+          ]
+        }
+      }
+    ],
+    "reasoning": "The Firestore structure is designed to optimize for security, scalability, and ease of querying, while adhering to the principle of Authorization Independence. Path-based ownership is used where applicable to simplify security rules. Denormalization is used to avoid `get()` calls in security rules.\n\n*   **/users/{userId}**: Stores user profiles.  Authorization: Only the user can read/write their own profile.\n*   **/themes/{themeId}**: Stores themes.  Authorization: Publicly readable.  Write access may be restricted to admins (roles to be implemented later, for now, no write).\n*   **/themes/{themeId}/lessons/{lessonId}**: Stores lessons associated with a theme. Includes denormalized `themeId` for authorization independence. Authorization: Publicly readable.  Write access may be restricted to admins.\n*   **/lessons/{lessonId}/quizzes/{quizId}**: Stores quizzes associated with a lesson. Includes denormalized `lessonId` for authorization independence. Authorization: Publicly readable.  Write access may be restricted to admins.\n*   **/quizzes/{quizId}/questions/{questionId}**: Stores questions associated with a quiz. Includes denormalized `quizId` for authorization independence. Authorization: Publicly readable.  Write access may be restricted to admins.\n*   **/users/{userId}/progress/{progressId}**: Stores user progress. Authorization: Only the user can read/write their own progress.\n\nThis structure facilitates simple, robust, and easily debuggable security rules by:\n\n*   **Authorization Independence:**  Each document contains the necessary information to determine access, eliminating the need for `get()` calls in security rules. For example, Lessons include the `themeId`, quizzes includes `lessonId` and questions includes `quizId`\n*   **Clarity of Intent:** The structure clearly defines ownership and relationships.\n*   **QAPs (Rules are not Filters):** The data segregation ensures that list operations can be securely performed without filtering based on document content.  Public data (themes, lessons, quizzes, questions) is stored separately from private data (user profiles, user progress)."
+  }
+}
